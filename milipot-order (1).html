@@ -1,0 +1,1636 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>米粒火鍋店</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════
+   ★ 請先設定 Firebase：把下面的 URL 換掉
+   ════════════════════════════════════════ */
+
+:root{
+  --crimson:#9B1B30;--crimson2:#6B0F20;--crimson3:#C0392B;
+  --gold:#C9A84C;--gold2:#A07830;--gold3:#F0D080;
+  --cream:#FBF5E6;--cream2:#F5EDD6;--parchment:#EFE4C8;
+  --dark:#2A1A0A;--mid:#6B4226;--text:#3D2010;
+  --green:#2E7D52;--blue:#1A5276;
+  --shadow:0 6px 28px rgba(42,26,10,.16);
+  --shadow2:0 2px 10px rgba(42,26,10,.10);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--cream);font-family:'Noto Sans TC',sans-serif;color:var(--text);min-height:100vh;padding-bottom:150px;background-image:radial-gradient(ellipse at 10% 0%,rgba(201,168,76,.07) 0%,transparent 55%),radial-gradient(ellipse at 90% 100%,rgba(155,27,48,.05) 0%,transparent 55%);}
+
+/* Toast */
+.toast{position:fixed;top:16px;left:50%;transform:translateX(-50%) translateY(-80px);background:var(--green);color:white;padding:12px 24px;border-radius:30px;font-weight:700;font-size:14px;z-index:999;transition:transform .4s cubic-bezier(.34,1.56,.64,1);box-shadow:0 4px 20px rgba(0,0,0,.2);}
+.toast.show{transform:translateX(-50%) translateY(0);}
+.toast.err{background:var(--crimson);}
+
+/* Header */
+.header-wrap{background:linear-gradient(170deg,var(--crimson2) 0%,var(--crimson) 55%,#7A1428 100%);position:relative;}
+.ab-top,.ab-bot{width:100%;overflow:hidden;line-height:0;display:block;}
+.ab-top svg,.ab-bot svg{display:block;width:100%;}
+.header-inner{padding:28px 20px 22px;text-align:center;position:relative;overflow:hidden;}
+.header-inner::before{content:'';position:absolute;inset:0;background-image:radial-gradient(circle at 15% 35%,rgba(201,168,76,.13) 0%,transparent 40%),radial-gradient(circle at 85% 65%,rgba(201,168,76,.10) 0%,transparent 38%);pointer-events:none;}
+.hframe{position:absolute;width:62px;height:62px;}
+.hframe svg{width:100%;height:100%;}
+.hframe.tl{top:6px;left:6px;}.hframe.tr{top:6px;right:6px;transform:scaleX(-1);}.hframe.bl{bottom:6px;left:6px;transform:scaleY(-1);}.hframe.br{bottom:6px;right:6px;transform:scale(-1);}
+.header-emoji{font-size:50px;display:block;margin-bottom:6px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45));}
+.header-title{font-family:'Noto Serif TC',serif;font-size:28px;font-weight:900;color:white;letter-spacing:7px;text-shadow:0 2px 14px rgba(0,0,0,.45);}
+.header-line{width:180px;height:1.5px;margin:9px auto 7px;background:linear-gradient(90deg,transparent,var(--gold3),var(--gold),var(--gold3),transparent);}
+.header-sub{font-family:'Noto Serif TC',serif;font-size:11px;color:var(--gold3);letter-spacing:3px;opacity:.9;}
+
+/* Steps */
+.steps-wrap{background:var(--crimson2);padding:0 12px;}
+.steps{display:flex;padding:10px 0;overflow-x:auto;scrollbar-width:none;}
+.steps::-webkit-scrollbar{display:none;}
+.step-dot{display:flex;flex-direction:column;align-items:center;gap:3px;flex:1;min-width:46px;position:relative;cursor:pointer;}
+.step-dot:not(:last-child)::after{content:'';position:absolute;top:12px;left:50%;width:100%;height:1.5px;background:rgba(201,168,76,.22);z-index:0;}
+.step-dot.done:not(:last-child)::after{background:var(--gold);}
+.step-num{width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.1);color:rgba(255,255,255,.35);font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;position:relative;z-index:1;transition:all .3s;border:1.5px solid rgba(255,255,255,.15);}
+.step-dot.active .step-num{background:var(--gold);color:var(--crimson2);border-color:var(--gold);transform:scale(1.2);}
+.step-dot.done .step-num{background:rgba(201,168,76,.35);color:var(--gold3);border-color:var(--gold);}
+.step-label{font-size:9px;color:rgba(255,255,255,.35);white-space:nowrap;}
+.step-dot.active .step-label{color:var(--gold3);font-weight:700;}
+.step-dot.done .step-label{color:rgba(201,168,76,.7);}
+
+/* Sections */
+.section{display:none;padding:20px 14px;}
+.section.active{display:block;animation:fadeIn .35s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+.sec-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:16px;}
+.sec-icon{width:50px;height:50px;border-radius:14px;flex-shrink:0;background:linear-gradient(135deg,var(--crimson),var(--crimson2));display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 4px 14px rgba(155,27,48,.35);border:1.5px solid rgba(201,168,76,.35);}
+.sec-title{font-family:'Noto Serif TC',serif;font-size:19px;font-weight:700;color:var(--crimson2);}
+.sec-desc{font-size:11px;color:#9A7050;margin-top:3px;}
+
+/* Soup */
+.yy-box{background:linear-gradient(135deg,var(--cream2),var(--parchment));border:2px solid var(--gold);border-radius:18px;padding:14px;margin-bottom:14px;box-shadow:var(--shadow2);position:relative;overflow:hidden;}
+.yy-box::before{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(45deg,rgba(201,168,76,.035) 0,rgba(201,168,76,.035) 1px,transparent 1px,transparent 12px);}
+.yy-inner{display:flex;gap:10px;align-items:stretch;}
+.soup-slot{flex:1;min-height:50px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:12px;font-weight:700;text-align:center;padding:6px 8px;line-height:1.4;transition:all .4s cubic-bezier(.34,1.56,.64,1);border:1.5px dashed rgba(155,27,48,.2);color:#BBA080;background:rgba(255,255,255,.6);}
+.soup-slot.filled-red{background:linear-gradient(135deg,var(--crimson),var(--crimson2));color:white;border-color:transparent;box-shadow:0 3px 12px rgba(155,27,48,.4);}
+.soup-slot.filled-blue{background:linear-gradient(135deg,#1565a8,#0D47A1);color:white;border-color:transparent;box-shadow:0 3px 12px rgba(13,71,161,.4);}
+.yy-div{display:flex;align-items:center;font-size:22px;color:var(--gold);}
+.soup-badge-row{text-align:center;margin-top:10px;font-size:12px;font-weight:700;color:var(--gold2);font-family:'Noto Serif TC',serif;letter-spacing:1px;}
+.soup-badge-row em{display:inline-block;background:var(--crimson);color:white;border-radius:20px;padding:1px 12px;font-size:11px;font-style:normal;}
+.soup-badge-row em.full{background:var(--green);}
+
+/* Cards */
+.card-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:4px;}
+.option-card{background:white;border:2px solid var(--parchment);border-radius:18px;padding:15px 12px 13px;cursor:pointer;transition:all .25s cubic-bezier(.34,1.56,.64,1);position:relative;overflow:hidden;user-select:none;box-shadow:var(--shadow2);}
+.option-card::before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(160deg,rgba(201,168,76,.04) 0%,transparent 50%);}
+.option-card:active{transform:scale(.96);}
+.option-card.selected{border-color:var(--gold);background:linear-gradient(160deg,#FFFBF0,#FFF8E8);box-shadow:0 0 0 1px var(--gold),0 8px 24px rgba(155,27,48,.15);}
+.option-card .ck{position:absolute;top:9px;right:9px;width:22px;height:22px;background:linear-gradient(135deg,var(--gold),var(--gold2));border-radius:50%;display:flex;align-items:center;justify-content:center;opacity:0;transform:scale(0) rotate(-30deg);transition:all .3s cubic-bezier(.34,1.56,.64,1);}
+.option-card.selected .ck{opacity:1;transform:scale(1) rotate(0);}
+.option-card .ck::after{content:'✓';color:white;font-size:12px;font-weight:900;}
+.card-avatar{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,var(--cream2),var(--parchment));border:2.5px solid var(--parchment);display:flex;align-items:center;justify-content:center;font-size:30px;margin-bottom:9px;transition:all .3s cubic-bezier(.34,1.56,.64,1);box-shadow:0 2px 8px rgba(42,26,10,.07);}
+.option-card.selected .card-avatar{background:linear-gradient(135deg,#FFF5D0,#FFEAA0);border-color:var(--gold);transform:scale(1.1) rotate(-5deg);box-shadow:0 4px 14px rgba(201,168,76,.35);}
+.card-name{font-family:'Noto Serif TC',serif;font-size:13px;font-weight:700;color:var(--text);line-height:1.3;margin-bottom:5px;}
+.card-price{font-size:15px;font-weight:900;color:var(--crimson);}
+.free-tag{display:inline-block;background:var(--green);color:white;font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;}
+.lob-note{font-size:10px;color:var(--gold2);margin-top:2px;font-weight:600;}
+.meat-qc{margin-top:9px;display:flex;align-items:center;gap:7px;}
+.mq-btn{width:26px;height:26px;border:none;border-radius:50%;background:var(--parchment);color:var(--dark);font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;}
+.mq-btn:active{background:var(--crimson);color:white;}
+.mq-num{font-size:14px;font-weight:900;min-width:20px;text-align:center;color:var(--crimson);}
+
+/* Lobster */
+.lob-panel{display:none;background:linear-gradient(135deg,#FFF8E8,#FFF3D5);border:2px solid var(--gold);border-radius:18px;padding:16px;margin-top:14px;box-shadow:0 4px 18px rgba(201,168,76,.22);animation:fadeIn .3s ease;}
+.lob-panel.show{display:block;}
+.lob-panel-title{font-family:'Noto Serif TC',serif;font-size:13px;font-weight:700;color:var(--gold2);margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+.lob-panel-title::before{content:'';display:inline-block;width:3px;height:18px;background:var(--gold);border-radius:2px;}
+
+/* Qty rows */
+.qty-row{display:flex;align-items:center;justify-content:space-between;background:white;border:2px solid var(--parchment);border-radius:16px;padding:13px 14px;margin-bottom:10px;transition:all .25s;box-shadow:var(--shadow2);position:relative;overflow:hidden;}
+.qty-row::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--parchment);border-radius:2px 0 0 2px;transition:background .25s;}
+.qty-row.active{border-color:var(--gold);}
+.qty-row.active::before{background:var(--gold);}
+.qty-left{display:flex;align-items:center;gap:11px;}
+.qty-emo{font-size:28px;width:46px;height:46px;display:flex;align-items:center;justify-content:center;background:var(--cream2);border-radius:12px;border:1.5px solid var(--parchment);transition:all .25s;}
+.qty-row.active .qty-emo{background:linear-gradient(135deg,#FFF5D0,#FFEAA0);border-color:var(--gold);}
+.qty-info .qname{font-family:'Noto Serif TC',serif;font-size:14px;font-weight:700;}
+.qty-info .qprice{font-size:11px;color:#BBA080;font-weight:600;margin-top:2px;}
+.qty-ctrl{display:flex;align-items:center;gap:9px;}
+.qty-btn{width:32px;height:32px;border:none;border-radius:50%;background:var(--cream2);color:var(--dark);font-size:17px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;border:1.5px solid var(--parchment);}
+.qty-btn:active{background:var(--crimson);color:white;border-color:var(--crimson);}
+.qty-num{font-size:16px;font-weight:900;min-width:24px;text-align:center;color:var(--crimson);}
+
+.cat-header{display:flex;align-items:center;gap:8px;font-family:'Noto Serif TC',serif;font-size:12px;font-weight:700;color:var(--gold2);letter-spacing:2px;margin:14px 0 9px;}
+.cat-header::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,rgba(201,168,76,.4),transparent);}
+.orn-div{display:flex;align-items:center;gap:8px;margin:18px 0 14px;}
+.orn-div::before,.orn-div::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);}
+.orn-div span{font-size:15px;color:var(--gold);}
+
+/* Nav */
+.nav-row{display:flex;gap:10px;margin-top:24px;}
+.btn{flex:1;padding:14px;border:none;border-radius:15px;font-family:'Noto Serif TC',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:1px;position:relative;overflow:hidden;}
+.btn-back{background:var(--cream2);color:var(--mid);flex:.5;border:1.5px solid var(--parchment);}
+.btn-next{background:linear-gradient(135deg,var(--crimson),var(--crimson2));color:white;box-shadow:0 5px 18px rgba(155,27,48,.4);border:1.5px solid rgba(201,168,76,.3);}
+.btn-next::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(201,168,76,.14),transparent);pointer-events:none;}
+.btn-next:active{transform:scale(.97);}
+.btn-next:disabled{opacity:.5;pointer-events:none;}
+
+/* Summary */
+.sum-card{background:white;border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:var(--shadow2);border:2px solid var(--parchment);position:relative;overflow:hidden;}
+.sum-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--crimson),var(--gold),var(--crimson3),var(--gold),var(--crimson));}
+.sum-title{font-family:'Noto Serif TC',serif;font-size:11px;font-weight:700;color:var(--gold2);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;margin-top:5px;}
+.sum-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--cream2);}
+.sum-row:last-child{border-bottom:none;}
+.sum-row .lb{font-size:13px;color:var(--text);}.sum-row .vl{font-size:13px;font-weight:700;color:var(--crimson);}
+.total-card{background:linear-gradient(135deg,var(--crimson2),var(--crimson));border-radius:18px;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;margin-top:12px;border:2px solid rgba(201,168,76,.3);box-shadow:0 8px 28px rgba(155,27,48,.4);position:relative;overflow:hidden;}
+.total-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(201,168,76,.12),transparent);pointer-events:none;}
+.total-card .tlb{font-family:'Noto Serif TC',serif;font-size:14px;font-weight:700;color:var(--gold3);letter-spacing:2px;}
+.total-card .tam{font-family:'Noto Serif TC',serif;font-size:32px;font-weight:900;color:white;}
+.svc-note{text-align:center;font-size:11px;color:#BBA080;margin-top:10px;letter-spacing:1px;}
+
+/* Table input */
+.table-input-wrap{background:linear-gradient(135deg,var(--cream2),var(--parchment));border:2px solid var(--gold);border-radius:16px;padding:16px;margin-bottom:16px;}
+.table-label{font-family:'Noto Serif TC',serif;font-size:14px;font-weight:700;color:var(--gold2);margin-bottom:8px;display:block;}
+.table-btns{display:flex;flex-wrap:wrap;gap:8px;}
+.table-btn{
+  padding:8px 18px;border:2px solid var(--parchment);border-radius:30px;
+  background:white;font-family:'Noto Serif TC',serif;font-size:14px;font-weight:700;
+  cursor:pointer;transition:all .2s;color:var(--text);
+}
+.table-btn.active{background:var(--crimson);color:white;border-color:var(--crimson);}
+
+/* Success */
+.success{display:none;text-align:center;padding:42px 20px;animation:fadeIn .5s ease;}
+.success.active{display:block;}
+.suc-ico{font-size:78px;display:block;margin-bottom:16px;animation:pop .6s cubic-bezier(.34,1.56,.64,1);}
+@keyframes pop{0%{transform:scale(0) rotate(-20deg)}100%{transform:scale(1) rotate(0)}}
+.success h2{font-family:'Noto Serif TC',serif;font-size:24px;font-weight:900;color:var(--crimson2);margin-bottom:6px;}
+.success p{font-size:13px;color:#9A7050;line-height:1.9;}
+.order-num-big{display:inline-block;background:linear-gradient(135deg,var(--crimson),var(--crimson2));color:white;font-family:'Noto Serif TC',serif;font-size:30px;font-weight:900;padding:12px 36px;border-radius:16px;margin:22px 0;letter-spacing:5px;border:2px solid rgba(201,168,76,.45);box-shadow:0 6px 24px rgba(155,27,48,.42);}
+.btn-restart{width:100%;padding:15px;background:linear-gradient(135deg,var(--crimson),var(--crimson2));color:white;border:2px solid rgba(201,168,76,.3);border-radius:15px;font-family:'Noto Serif TC',sans-serif;font-size:15px;font-weight:700;cursor:pointer;margin-top:18px;box-shadow:0 5px 18px rgba(155,27,48,.4);}
+
+/* Float cart */
+.float-cart{position:fixed;bottom:14px;left:12px;right:12px;background:white;border-radius:20px;padding:13px 16px;box-shadow:0 10px 40px rgba(42,26,10,.24);display:flex;align-items:center;justify-content:space-between;z-index:100;transition:all .35s cubic-bezier(.34,1.56,.64,1);border:2px solid var(--gold);overflow:hidden;}
+.float-cart::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--crimson),var(--gold),var(--crimson3),var(--gold),var(--crimson));}
+.float-cart.hidden{transform:translateY(140px);opacity:0;pointer-events:none;}
+.fc-lbl{font-size:11px;color:#BBA080;}.fc-amt{font-family:'Noto Serif TC',serif;font-size:22px;font-weight:900;color:var(--crimson);}.fc-note{font-size:10px;color:#D4B896;}.fc-pot{font-size:32px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.12));}
+
+textarea{width:100%;background:white;border:2px solid var(--parchment);border-radius:14px;padding:13px;font-family:'Noto Sans TC',sans-serif;font-size:13px;resize:none;outline:none;color:var(--text);margin-top:8px;box-shadow:var(--shadow2);}
+textarea:focus{border-color:var(--gold);}
+
+/* ── Pot boxes ── */
+.pot-box{
+  background:linear-gradient(135deg,var(--cream2),var(--parchment));
+  border:2px solid var(--gold);border-radius:18px;
+  padding:14px;margin-bottom:12px;position:relative;overflow:hidden;
+  box-shadow:var(--shadow2);cursor:pointer;transition:all .25s;
+}
+.pot-box::before{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(45deg,rgba(201,168,76,.03) 0,rgba(201,168,76,.03) 1px,transparent 1px,transparent 12px);}
+.pot-box.active-pot{border-color:var(--crimson);box-shadow:0 0 0 1px var(--crimson),var(--shadow);}
+.pot-box-title{font-family:'Noto Serif TC',serif;font-size:13px;font-weight:700;color:var(--gold2);margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;}
+.pot-box-title .pot-status{font-size:11px;font-weight:700;}
+.pot-box-title .pot-status.done{color:var(--green);}
+.pot-box-title .pot-status.todo{color:var(--crimson);}
+.pot-inner{display:flex;gap:10px;align-items:stretch;}
+
+
+.drink-card{background:white;border:2px solid var(--parchment);border-radius:18px;margin-bottom:12px;overflow:hidden;box-shadow:var(--shadow2);transition:border-color .25s;}
+.drink-card.active{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),var(--shadow2);}
+.drink-card-top{display:flex;align-items:center;justify-content:space-between;padding:13px 14px;cursor:pointer;position:relative;}
+.drink-card-top::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--parchment);border-radius:2px 0 0 2px;transition:background .25s;}
+.drink-card.active .drink-card-top::before{background:var(--gold);}
+.drink-card-info{display:flex;align-items:center;gap:11px;}
+.drink-emo{font-size:28px;width:46px;height:46px;display:flex;align-items:center;justify-content:center;background:var(--cream2);border-radius:12px;border:1.5px solid var(--parchment);transition:all .25s;}
+.drink-card.active .drink-emo{background:linear-gradient(135deg,#EAF6FF,#D0EEFF);border-color:#90CAF9;}
+.drink-dname{font-family:'Noto Serif TC',serif;font-size:14px;font-weight:700;}
+.drink-dprice{font-size:11px;color:#BBA080;font-weight:600;margin-top:2px;}
+.drink-qty-ctrl{display:flex;align-items:center;gap:8px;}
+.drink-opts{display:none;padding:0 14px 14px;border-top:1px solid var(--cream2);}
+.drink-card.active .drink-opts{display:block;animation:fadeIn .2s ease;}
+.drink-opt-row{margin-bottom:10px;}
+.drink-opt-label{font-size:10px;font-weight:700;color:var(--gold2);letter-spacing:2px;margin-bottom:6px;display:flex;align-items:center;gap:6px;}
+.drink-opt-label::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,rgba(201,168,76,.3),transparent);}
+.pill-group{display:flex;flex-wrap:wrap;gap:6px;}
+.pill{padding:5px 13px;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;border:1.5px solid var(--parchment);background:white;color:var(--mid);font-family:'Noto Sans TC',sans-serif;}
+.pill:active{transform:scale(.94);}
+.pill.pill-sweet.sel{background:linear-gradient(135deg,#FF8FAB,#E91E63);color:white;border-color:transparent;box-shadow:0 2px 8px rgba(233,30,99,.3);}
+.pill.pill-ice.sel{background:linear-gradient(135deg,#4FC3F7,#0288D1);color:white;border-color:transparent;box-shadow:0 2px 8px rgba(2,136,209,.3);}
+.pill.pill-timing.sel{background:linear-gradient(135deg,var(--crimson),var(--crimson2));color:white;border-color:transparent;box-shadow:0 2px 8px rgba(155,27,48,.3);}
+.dtag{font-size:10px;padding:2px 8px;border-radius:10px;font-weight:700;display:inline-block;margin:1px 2px;}
+.dtag.sweet{background:#FCE4EC;color:#C2185B;}
+.dtag.ice{background:#E1F5FE;color:#0277BD;}
+.dtag.timing{background:#FBE9E7;color:#BF360C;}
+
+/* ── Owner signature animation ── */
+@keyframes sigDrop{
+  0%  {opacity:0;transform:scale(0.3) rotate(-15deg);}
+  60% {opacity:1;transform:scale(1.18) rotate(4deg);}
+  80% {transform:scale(0.95) rotate(-2deg);}
+  100%{transform:scale(1) rotate(0deg);}
+}
+.owner-sig-animate{
+  animation:sigDrop .7s cubic-bezier(.34,1.56,.64,1) forwards;
+}
+.owner-sig-stamp{
+  position:relative;display:inline-block;
+}
+.owner-sig-stamp::after{
+  content:'已確認';
+  position:absolute;bottom:-4px;right:-4px;
+  background:linear-gradient(135deg,var(--crimson),var(--crimson2));
+  color:white;font-size:9px;font-weight:900;
+  padding:2px 7px;border-radius:20px;
+  border:1.5px solid rgba(201,168,76,.5);
+  letter-spacing:1px;
+  opacity:0;
+  transition:opacity .3s .5s;
+}
+.owner-sig-stamp.show-stamp::after{opacity:1;}
+.coupon-wrap{margin-bottom:12px;}
+.coupon-ticket{
+  background:white;border-radius:18px;overflow:hidden;
+  box-shadow:var(--shadow2);border:2px solid var(--parchment);
+  position:relative;display:flex;align-items:stretch;
+  margin-bottom:10px;transition:all .3s;
+}
+.coupon-ticket.active{border-color:#E91E63;box-shadow:0 0 0 1px #E91E63,0 6px 20px rgba(233,30,99,.18);}
+.coupon-ticket.inactive{opacity:.4;filter:grayscale(.6);}
+.coupon-left{
+  background:linear-gradient(135deg,#E91E63,#C2185B);
+  width:74px;flex-shrink:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;padding:14px 8px;
+  position:relative;
+}
+.coupon-ticket.inactive .coupon-left{background:linear-gradient(135deg,#9E9E9E,#757575);}
+.coupon-left::after{
+  content:'';position:absolute;right:-10px;top:50%;transform:translateY(-50%);
+  width:20px;height:20px;border-radius:50%;
+  background:var(--cream);border:2px solid var(--parchment);
+}
+.coupon-ticket.active .coupon-left::after{border-color:#F8BBD9;}
+.coupon-ico{font-size:22px;margin-bottom:4px;}
+.coupon-discount{font-family:'Noto Serif TC',serif;font-size:22px;font-weight:900;color:white;line-height:1;}
+.coupon-discount-unit{font-size:11px;color:rgba(255,255,255,.8);margin-top:2px;}
+.coupon-right{flex:1;padding:14px 16px 14px 22px;}
+.coupon-title{font-family:'Noto Serif TC',serif;font-size:14px;font-weight:700;color:var(--text);}
+.coupon-cond{font-size:11px;color:#9A7050;margin-top:3px;}
+.coupon-status{margin-top:6px;font-size:11px;font-weight:700;}
+.coupon-status.hit{color:#C2185B;}
+.coupon-status.miss{color:#BDBDBD;}
+.coupon-dashed{border-top:2px dashed var(--parchment);margin:4px 0;}
+.coupon-ticket.active .coupon-dashed{border-color:#F8BBD9;}
+.bday-hero{
+  background:linear-gradient(135deg,#FF6B9D,#C2185B,#880E4F);
+  border-radius:20px;padding:22px 18px;text-align:center;margin-bottom:16px;
+  position:relative;overflow:hidden;box-shadow:0 6px 24px rgba(194,24,91,.4);
+}
+.bday-hero::before{
+  content:'';position:absolute;inset:0;
+  background:repeating-linear-gradient(45deg,rgba(255,255,255,.04) 0,rgba(255,255,255,.04) 1px,transparent 1px,transparent 14px);
+  pointer-events:none;
+}
+.bday-hero-ico{font-size:52px;display:block;margin-bottom:8px;animation:float 3s ease-in-out infinite;}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.bday-hero-title{font-family:'Noto Serif TC',serif;font-size:20px;font-weight:900;color:white;letter-spacing:2px;text-shadow:0 2px 8px rgba(0,0,0,.3);}
+.bday-hero-sub{font-size:12px;color:rgba(255,255,255,.8);margin-top:5px;line-height:1.6;}
+.bday-options{display:flex;flex-direction:column;gap:12px;margin-bottom:16px;}
+.bday-opt{
+  background:white;border:2px solid var(--parchment);border-radius:18px;
+  padding:16px 16px;cursor:pointer;transition:all .25s cubic-bezier(.34,1.56,.64,1);
+  position:relative;overflow:hidden;box-shadow:var(--shadow2);
+  display:flex;align-items:center;gap:14px;
+}
+.bday-opt::before{content:'';position:absolute;left:0;top:0;bottom:0;width:5px;border-radius:3px 0 0 3px;background:var(--parchment);transition:background .25s;}
+.bday-opt.sel-month::before{background:#E91E63;}
+.bday-opt.sel-day::before{background:#FF6B35;}
+.bday-opt.sel-none::before{background:#9E9E9E;}
+.bday-opt.sel-month{border-color:#F48FB1;background:linear-gradient(135deg,#FFF0F6,#FFF);}
+.bday-opt.sel-day{border-color:#FFAB91;background:linear-gradient(135deg,#FFF5F0,#FFF);}
+.bday-opt.sel-none{border-color:#E0E0E0;background:#FAFAFA;}
+.bday-opt .ck{position:absolute;top:10px;right:10px;width:22px;height:22px;background:#ddd;border-radius:50%;display:flex;align-items:center;justify-content:center;opacity:0;transform:scale(0);transition:all .25s cubic-bezier(.34,1.56,.64,1);}
+.bday-opt.sel-month .ck,.bday-opt.sel-day .ck,.bday-opt.sel-none .ck{opacity:1;transform:scale(1);}
+.bday-opt.sel-month .ck{background:linear-gradient(135deg,#F48FB1,#E91E63);}
+.bday-opt.sel-day .ck{background:linear-gradient(135deg,#FFAB91,#FF5722);}
+.bday-opt.sel-none .ck{background:#BDBDBD;}
+.bday-opt .ck::after{content:'✓';color:white;font-size:12px;font-weight:900;}
+.bday-emo{font-size:34px;width:52px;height:52px;display:flex;align-items:center;justify-content:center;border-radius:14px;flex-shrink:0;}
+.bday-opt.sel-month .bday-emo{background:linear-gradient(135deg,#FCE4EC,#F8BBD9);}
+.bday-opt.sel-day   .bday-emo{background:linear-gradient(135deg,#FBE9E7,#FFCCBC);}
+.bday-opt.sel-none  .bday-emo{background:#F5F5F5;}
+.bday-emo-default{background:var(--cream2);}
+.bday-opt-title{font-family:'Noto Serif TC',serif;font-size:15px;font-weight:700;color:var(--text);}
+.bday-opt-gift{font-size:11px;margin-top:3px;color:#9A7050;line-height:1.5;}
+.bday-opt.sel-month .bday-opt-gift{color:#C2185B;font-weight:700;}
+.bday-opt.sel-day   .bday-opt-gift{color:#BF360C;font-weight:700;}
+.gift-tag{display:inline-block;background:linear-gradient(135deg,#E91E63,#C2185B);color:white;font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;margin-right:4px;}
+.gift-tag.orange{background:linear-gradient(135deg,#FF5722,#E64A19);}
+
+/* Birthday meat panel */
+.bday-meat-panel{
+  background:linear-gradient(135deg,#FFF5F0,#FFEDE5);
+  border:2px solid #FFAB91;border-radius:16px;
+  padding:16px;margin-top:4px;
+  display:none;animation:fadeIn .3s ease;
+}
+.bday-meat-panel.show{display:block;}
+.bday-meat-panel-title{font-family:'Noto Serif TC',serif;font-size:13px;font-weight:700;color:#BF360C;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+.bday-meat-panel-title::before{content:'';display:inline-block;width:3px;height:18px;background:#FF5722;border-radius:2px;}
+</style>
+</head>
+<body>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Header -->
+<div class="header-wrap">
+  <div class="ab-top">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 36" preserveAspectRatio="none">
+      <rect width="400" height="36" fill="#6B0F20"/>
+      <line x1="0" y1="4" x2="400" y2="4" stroke="#C9A84C" stroke-width="1"/>
+      <line x1="0" y1="32" x2="400" y2="32" stroke="#C9A84C" stroke-width="1"/>
+      <text x="12"  y="24" font-size="14" text-anchor="middle">🐷</text>
+      <text x="52"  y="24" font-size="14" text-anchor="middle">🐄</text>
+      <text x="92"  y="24" font-size="14" text-anchor="middle">🐔</text>
+      <text x="132" y="24" font-size="14" text-anchor="middle">🐑</text>
+      <text x="172" y="24" font-size="14" text-anchor="middle">🦞</text>
+      <text x="212" y="24" font-size="14" text-anchor="middle">🦐</text>
+      <text x="252" y="24" font-size="14" text-anchor="middle">🐖</text>
+      <text x="292" y="24" font-size="14" text-anchor="middle">🐂</text>
+      <text x="332" y="24" font-size="14" text-anchor="middle">🐓</text>
+      <text x="372" y="24" font-size="14" text-anchor="middle">🌽</text>
+    </svg>
+  </div>
+  <div class="header-inner">
+    <div class="hframe tl"><svg viewBox="0 0 62 62" fill="none"><path d="M4 58 L4 4 L58 4" stroke="#C9A84C" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M4 42 L4 4 L42 4" stroke="#C9A84C" stroke-width="0.8" fill="none" opacity="0.5"/><circle cx="4" cy="4" r="3.5" fill="#C9A84C"/><text x="10" y="22" font-size="12" fill="#C9A84C" opacity="0.7">🐷</text></svg></div>
+    <div class="hframe tr"><svg viewBox="0 0 62 62" fill="none"><path d="M4 58 L4 4 L58 4" stroke="#C9A84C" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M4 42 L4 4 L42 4" stroke="#C9A84C" stroke-width="0.8" fill="none" opacity="0.5"/><circle cx="4" cy="4" r="3.5" fill="#C9A84C"/><text x="10" y="22" font-size="12" fill="#C9A84C" opacity="0.7">🐄</text></svg></div>
+    <div class="hframe bl"><svg viewBox="0 0 62 62" fill="none"><path d="M4 58 L4 4 L58 4" stroke="#C9A84C" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="4" cy="4" r="3.5" fill="#C9A84C"/><text x="10" y="22" font-size="12" fill="#C9A84C" opacity="0.7">🐑</text></svg></div>
+    <div class="hframe br"><svg viewBox="0 0 62 62" fill="none"><path d="M4 58 L4 4 L58 4" stroke="#C9A84C" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="4" cy="4" r="3.5" fill="#C9A84C"/><text x="10" y="22" font-size="12" fill="#C9A84C" opacity="0.7">🦞</text></svg></div>
+    <span class="header-emoji">🍲</span>
+    <div class="header-title">米粒火鍋店</div>
+    <div class="header-line"></div>
+    <div class="header-sub">◆ 精選食材・用心料理 ◆</div>
+  </div>
+  <div class="ab-bot">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 28" preserveAspectRatio="none">
+      <rect width="400" height="28" fill="#6B0F20"/>
+      <path d="M0,4 Q10,14 20,4 Q30,14 40,4 Q50,14 60,4 Q70,14 80,4 Q90,14 100,4 Q110,14 120,4 Q130,14 140,4 Q150,14 160,4 Q170,14 180,4 Q190,14 200,4 Q210,14 220,4 Q230,14 240,4 Q250,14 260,4 Q270,14 280,4 Q290,14 300,4 Q310,14 320,4 Q330,14 340,4 Q350,14 360,4 Q370,14 380,4 Q390,14 400,4" stroke="#C9A84C" stroke-width="1.5" fill="none"/>
+      <text x="12"  y="24" font-size="11" text-anchor="middle">🐷</text>
+      <text x="52"  y="24" font-size="11" text-anchor="middle">🐔</text>
+      <text x="92"  y="24" font-size="11" text-anchor="middle">🐄</text>
+      <text x="132" y="24" font-size="11" text-anchor="middle">🐑</text>
+      <text x="172" y="24" font-size="11" text-anchor="middle">🦞</text>
+      <text x="212" y="24" font-size="11" text-anchor="middle">🦐</text>
+      <text x="252" y="24" font-size="11" text-anchor="middle">🐖</text>
+      <text x="292" y="24" font-size="11" text-anchor="middle">🐂</text>
+      <text x="332" y="24" font-size="11" text-anchor="middle">🐓</text>
+      <text x="372" y="24" font-size="11" text-anchor="middle">🌽</text>
+    </svg>
+  </div>
+</div>
+
+<!-- Steps -->
+<div class="steps-wrap"><div class="steps" id="steps">
+  <div class="step-dot active" onclick="tryGoStep(0)"><div class="step-num">1</div><div class="step-label">桌號</div></div>
+  <div class="step-dot" onclick="tryGoStep(1)"><div class="step-num">2</div><div class="step-label">湯底</div></div>
+  <div class="step-dot" onclick="tryGoStep(2)"><div class="step-num">3</div><div class="step-label">肉品</div></div>
+  <div class="step-dot" onclick="tryGoStep(3)"><div class="step-num">4</div><div class="step-label">附餐</div></div>
+  <div class="step-dot" onclick="tryGoStep(4)"><div class="step-num">5</div><div class="step-label">加料</div></div>
+  <div class="step-dot" onclick="tryGoStep(5)"><div class="step-num">6</div><div class="step-label">飲料</div></div>
+  <div class="step-dot" onclick="tryGoStep(6)"><div class="step-num">7</div><div class="step-label">壽星</div></div>
+  <div class="step-dot" onclick="tryGoStep(7)"><div class="step-num">8</div><div class="step-label">抽獎</div></div>
+  <div class="step-dot" onclick="tryGoStep(8)"><div class="step-num">9</div><div class="step-label">確認</div></div>
+</div></div>
+
+<!-- STEP 0: Table -->
+<div class="section active" id="s0">
+  <div class="sec-head"><div class="sec-icon">🪑</div><div><div class="sec-title">選擇桌號</div><div class="sec-desc">請選擇您的桌號</div></div></div>
+  <div class="table-input-wrap">
+    <span class="table-label">📍 您的桌號</span>
+    <div class="table-btns" id="table-btns"></div>
+  </div>
+  <div class="nav-row"><button class="btn btn-next" onclick="validateTable()">下一步 →</button></div>
+</div>
+
+<!-- STEP 1: Soup -->
+<div class="section" id="s1">
+  <div class="sec-head"><div class="sec-icon">🥘</div><div><div class="sec-title">選擇湯底</div><div class="sec-desc">先選幾鍋，再為每鍋選 2 種湯底</div></div></div>
+
+  <!-- 鍋數選擇 -->
+  <div class="table-input-wrap" style="margin-bottom:16px">
+    <span class="table-label">🍲 請問需要幾鍋？</span>
+    <div class="table-btns" id="pot-count-btns">
+      <button class="table-btn" onclick="setPotCount(1)">1 鍋</button>
+      <button class="table-btn" onclick="setPotCount(2)">2 鍋</button>
+      <button class="table-btn" onclick="setPotCount(3)">3 鍋</button>
+      <button class="table-btn" onclick="setPotCount(4)">4 鍋</button>
+      <button class="table-btn" onclick="setPotCount(5)">5 鍋</button>
+    </div>
+  </div>
+
+  <!-- 每鍋鴛鴦選擇 -->
+  <div id="pot-boxes"></div>
+
+  <!-- 共用湯底選項 (顯示在選中的鍋下方) -->
+  <div id="soup-picker" style="display:none">
+    <div style="font-family:'Noto Serif TC',serif;font-size:12px;font-weight:700;color:var(--gold2);letter-spacing:1px;margin-bottom:10px;" id="soup-picker-label"></div>
+    <div class="card-grid" id="soup-grid"></div>
+  </div>
+
+  <div class="nav-row"><button class="btn btn-back" onclick="goStep(0)">← 返回</button><button class="btn btn-next" onclick="validateSoups()">下一步 →</button></div>
+</div>
+
+<!-- STEP 2: Meat -->
+<div class="section" id="s2">
+  <div class="sec-head"><div class="sec-icon">🥩</div><div><div class="sec-title">選擇肉品</div><div class="sec-desc">可複選多種，點選後可調整份數</div></div></div>
+  <div id="meat-list"></div>
+  <div class="lob-panel" id="lobster-panel">
+    <div class="lob-panel-title">🦞 龍蝦海陸雙拼：四隻龍蝦 ＋ 請選一種搭配肉</div>
+    <div class="card-grid" id="lobster-meat-grid"></div>
+  </div>
+  <div class="nav-row"><button class="btn btn-back" onclick="goStep(1)">← 返回</button><button class="btn btn-next" onclick="validateMeats()">下一步 →</button></div>
+</div>
+
+<!-- STEP 3: Sides -->
+<div class="section" id="s3">
+  <div class="sec-head"><div class="sec-icon">🍚</div><div><div class="sec-title">附餐選擇</div></div></div>
+  <div id="side-list"></div>
+  <div class="nav-row"><button class="btn btn-back" onclick="goStep(2)">← 返回</button><button class="btn btn-next" onclick="validateSides()">下一步 →</button></div>
+</div>
+
+<!-- STEP 4: Addons -->
+<div class="section" id="s4">
+  <div class="sec-head"><div class="sec-icon">🦐</div><div><div class="sec-title">加料</div><div class="sec-desc">可複選，可不選</div></div></div>
+  <div id="addon-list"></div>
+  <div class="nav-row"><button class="btn btn-back" onclick="goStep(3)">← 返回</button><button class="btn btn-next" onclick="goStep(5)">下一步 →</button></div>
+</div>
+
+<!-- STEP 5: Drinks -->
+<div class="section" id="s5">
+  <div class="sec-head"><div class="sec-icon">🧋</div><div><div class="sec-title">飲料</div><div class="sec-desc">可複選，可不選</div></div></div>
+  <div id="drink-list"></div>
+  <div class="orn-div"><span>✦</span></div>
+  <div class="sec-head" style="margin-bottom:0"><div class="sec-icon" style="font-size:22px">📝</div><div><div class="sec-title">備註</div><div class="sec-desc">辣度、過敏食材、其他需求</div></div></div>
+  <textarea id="remark" rows="3" placeholder="例：麻辣湯不要太辣、對海鮮過敏…"></textarea>
+  <div class="nav-row"><button class="btn btn-back" onclick="goStep(4)">← 返回</button><button class="btn btn-next" onclick="goStep(6)">下一步 →</button></div>
+</div>
+
+<!-- STEP 6: Birthday -->
+<div class="section" id="s6">
+  <div class="bday-hero">
+    <span class="bday-hero-ico">🎂</span>
+    <div class="bday-hero-title">壽星優惠</div>
+    <div class="bday-hero-sub">今天有人過生日嗎？<br>米粒火鍋送上滿滿心意 🎉</div>
+  </div>
+
+  <div class="bday-options">
+    <!-- 當月壽星 -->
+    <div class="bday-opt" id="bday-month" onclick="selectBday('month')">
+      <div class="ck"></div>
+      <div class="bday-emo bday-emo-default">🎁</div>
+      <div>
+        <div class="bday-opt-title">當月壽星</div>
+        <div class="bday-opt-gift">
+          <span class="gift-tag">免費贈送</span>白蝦 × 2 份<br>
+          <span style="font-size:10px;color:#aaa">（需出示本月生日證明）</span>
+        </div>
+      </div>
+    </div>
+    <!-- 當日壽星 -->
+    <div class="bday-opt" id="bday-day" onclick="selectBday('day')">
+      <div class="ck"></div>
+      <div class="bday-emo bday-emo-default">🎉</div>
+      <div>
+        <div class="bday-opt-title">當日壽星</div>
+        <div class="bday-opt-gift">
+          <span class="gift-tag orange">免費加選</span>任一肉品一份<br>
+          <span style="font-size:10px;color:#aaa">（需出示今日生日證明）</span>
+        </div>
+      </div>
+    </div>
+    <!-- 非壽星 -->
+    <div class="bday-opt sel-none" id="bday-none" onclick="selectBday('none')">
+      <div class="ck"></div>
+      <div class="bday-emo bday-emo-default">😊</div>
+      <div>
+        <div class="bday-opt-title">非壽星</div>
+        <div class="bday-opt-gift">下次生日再來享用優惠！</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 當日壽星選肉 panel -->
+  <div class="bday-meat-panel" id="bday-meat-panel">
+    <div class="bday-meat-panel-title">🎁 請選擇免費贈送的肉品（一份）</div>
+    <div class="card-grid" id="bday-meat-grid"></div>
+  </div>
+
+  <div class="nav-row">
+    <button class="btn btn-back" onclick="goStep(5)">← 返回</button>
+    <button class="btn btn-next" onclick="validateBday()">下一步 →</button>
+  </div>
+</div>
+
+<!-- STEP 7: Lucky Draw -->
+<div class="section" id="s7">
+  <div class="sec-head"><div class="sec-icon">🎡</div><div><div class="sec-title">幸運輪盤</div><div class="sec-desc">消費滿 $250・每桌限抽一次</div></div></div>
+
+  <div id="lottery-idle">
+    <!-- Wheel area -->
+    <div style="background:linear-gradient(170deg,#1A0A04,#2E1208);border:3px solid var(--gold);border-radius:24px;padding:20px 16px 22px;text-align:center;box-shadow:0 8px 32px rgba(0,0,0,.5);position:relative;overflow:hidden;margin-bottom:16px;">
+      <div style="position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(201,168,76,.03) 0,rgba(201,168,76,.03) 1px,transparent 1px,transparent 14px);pointer-events:none;"></div>
+      <div style="font-family:'Noto Serif TC',serif;font-size:13px;font-weight:700;color:var(--gold3);letter-spacing:3px;margin-bottom:12px;">✦ 米粒幸運輪盤 ✦</div>
+
+      <!-- Pointer -->
+      <div style="position:relative;display:inline-block;">
+        <div id="wheel-pointer" style="position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-size:22px;z-index:10;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6));">▼</div>
+        <canvas id="wheel-canvas" width="280" height="280" style="display:block;border-radius:50%;box-shadow:0 0 30px rgba(201,168,76,.4),0 0 60px rgba(155,27,48,.3);"></canvas>
+      </div>
+
+      <button id="spin-btn" onclick="spinWheel()" style="
+        display:block;margin:16px auto 0;
+        background:linear-gradient(135deg,var(--crimson),var(--crimson2));
+        border:2px solid rgba(201,168,76,.5);border-radius:50px;
+        color:white;font-family:'Noto Serif TC',sans-serif;
+        font-size:16px;font-weight:900;letter-spacing:2px;
+        padding:14px 40px;cursor:pointer;
+        box-shadow:0 4px 20px rgba(155,27,48,.6);
+        transition:all .2s;
+      ">🎡 轉動輪盤！</button>
+      <div id="spin-hint" style="font-size:11px;color:rgba(201,168,76,.6);margin-top:10px;letter-spacing:1px;">消費滿 $250 可抽・每桌限一次</div>
+    </div>
+
+    <!-- Prize list -->
+    <div style="background:white;border:2px solid var(--parchment);border-radius:18px;padding:14px;box-shadow:var(--shadow2);">
+      <div style="font-family:'Noto Serif TC',serif;font-size:11px;font-weight:700;color:var(--gold2);letter-spacing:2px;margin-bottom:8px;">🎁 獎項一覽</div>
+      <div style="font-size:11px;color:var(--crimson);font-weight:700;margin-bottom:8px;">⚡ 消費滿 $250 才可抽獎・每桌限抽一次</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;font-size:12px;">
+        <div style="padding:7px 10px;background:#F5F5F5;border-radius:10px;display:flex;align-items:center;gap:6px;"><span style="font-size:16px">🙏</span><span style="color:#9A7050">謝惠顧</span></div>
+        <div style="padding:7px 10px;background:var(--cream2);border-radius:10px;display:flex;align-items:center;gap:6px;"><span style="font-size:16px">🍲</span><span>折抵 <strong>$1</strong></span></div>
+        <div style="padding:7px 10px;background:var(--cream2);border-radius:10px;display:flex;align-items:center;gap:6px;"><span style="font-size:16px">🥩</span><span>折抵 <strong>$5</strong></span></div>
+        <div style="padding:7px 10px;background:var(--cream2);border-radius:10px;display:flex;align-items:center;gap:6px;"><span style="font-size:16px">💰</span><span>折抵 <strong>$10</strong></span></div>
+        <div style="padding:7px 10px;background:linear-gradient(135deg,#FFF5D0,#FFEAA0);border-radius:10px;display:flex;align-items:center;gap:6px;border:1px solid var(--gold);"><span style="font-size:16px">🌟</span><span style="color:var(--mid)">三人同行<strong>一人免費</strong></span></div>
+        <div style="grid-column:1/-1;padding:7px 10px;background:linear-gradient(135deg,#FFF0F5,#FFE0EC);border-radius:10px;display:flex;align-items:center;gap:6px;border:1px solid #F48FB1;"><span style="font-size:16px">💎</span><span style="color:#880E4F">五人同行<strong>一人免費</strong>（極稀有！）</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Result panel -->
+  <div id="lottery-result" style="display:none;text-align:center;animation:fadeIn .5s ease;">
+    <div id="result-fireworks" style="font-size:60px;margin-bottom:10px;animation:pop .6s cubic-bezier(.34,1.56,.64,1)"></div>
+    <div id="result-title" style="font-family:'Noto Serif TC',serif;font-size:22px;font-weight:900;color:var(--crimson2);margin-bottom:8px;"></div>
+    <div id="result-desc" style="font-size:14px;color:#9A7050;line-height:1.9;margin-bottom:16px;white-space:pre-line;"></div>
+    <div id="result-badge" style="display:inline-block;padding:12px 28px;border-radius:16px;font-family:'Noto Serif TC',serif;font-size:18px;font-weight:900;margin-bottom:8px;"></div>
+  </div>
+
+  <div class="nav-row" style="margin-top:20px;">
+    <button class="btn btn-back" onclick="goStep(6)">← 返回</button>
+    <button class="btn btn-next" id="lottery-next-btn" onclick="goStep(8)">確認訂單 →</button>
+  </div>
+</div>
+
+<!-- STEP 8: Summary -->
+<div class="section" id="s8">
+  <div class="sec-head"><div class="sec-icon">🧾</div><div><div class="sec-title">確認訂單</div><div class="sec-desc">請核對您的餐點內容</div></div></div>
+  <div class="sum-card" style="background:linear-gradient(135deg,#FFF8E8,#FFF3D5);border-color:var(--gold)">
+    <div style="font-size:16px;font-weight:900;color:var(--crimson2);font-family:'Noto Serif TC',serif;">🪑 桌號：<span id="sum-table" style="color:var(--crimson)"></span></div>
+  </div>
+  <div class="sum-card"><div class="sum-title">🥘 湯底（鴛鴦）</div><div id="sum-soups"></div></div>
+  <div class="sum-card"><div class="sum-title">🥩 肉品</div><div id="sum-meats"></div></div>
+  <div class="sum-card"><div class="sum-title">🍚 附餐</div><div id="sum-sides"></div></div>
+  <div class="sum-card"><div class="sum-title">🦐 加料 ＋ 🧋 飲料</div><div id="sum-extras"></div></div>
+  <div class="sum-card" id="sum-bday-card" style="display:none">
+    <div class="sum-title">🎂 壽星優惠</div><div id="sum-bday"></div>
+  </div>
+
+  <!-- Coupons -->
+  <div class="coupon-wrap" id="coupon-wrap">
+    <div style="font-family:'Noto Serif TC',serif;font-size:12px;font-weight:700;color:var(--gold2);letter-spacing:2px;margin-bottom:10px;display:flex;align-items:center;gap:6px;">
+      🎟️ 折價券優惠
+      <span style="flex:1;height:1px;background:linear-gradient(90deg,rgba(201,168,76,.4),transparent);display:inline-block;"></span>
+    </div>
+    <!-- $200 coupon -->
+    <div class="coupon-ticket inactive" id="coupon-200">
+      <div class="coupon-left" style="background:linear-gradient(135deg,#9C27B0,#6A1B9A)">
+        <div class="coupon-ico">🎟️</div>
+        <div class="coupon-discount">30</div>
+        <div class="coupon-discount-unit">元折扣</div>
+      </div>
+      <div class="coupon-right">
+        <div class="coupon-title">入門折抵券</div>
+        <div class="coupon-dashed"></div>
+        <div class="coupon-cond">消費滿 <strong>$200</strong> 折抵 $30</div>
+        <div class="coupon-status miss" id="coupon-200-status">尚未達到門檻</div>
+      </div>
+    </div>
+    <!-- $500 coupon -->
+    <div class="coupon-ticket inactive" id="coupon-500">
+      <div class="coupon-left">
+        <div class="coupon-ico">🎟️</div>
+        <div class="coupon-discount">70</div>
+        <div class="coupon-discount-unit">元折扣</div>
+      </div>
+      <div class="coupon-right">
+        <div class="coupon-title">滿額折抵券</div>
+        <div class="coupon-dashed"></div>
+        <div class="coupon-cond">消費滿 <strong>$500</strong> 折抵 $70</div>
+        <div class="coupon-status miss" id="coupon-500-status">尚未達到門檻</div>
+      </div>
+    </div>
+    <!-- $700 coupon -->
+    <div class="coupon-ticket inactive" id="coupon-700">
+      <div class="coupon-left" style="background:linear-gradient(135deg,#0288D1,#01579B)">
+        <div class="coupon-ico">🎫</div>
+        <div class="coupon-discount">150</div>
+        <div class="coupon-discount-unit">元折扣</div>
+      </div>
+      <div class="coupon-right">
+        <div class="coupon-title">好友折抵券</div>
+        <div class="coupon-dashed"></div>
+        <div class="coupon-cond">消費滿 <strong>$700</strong> 折抵 $150</div>
+        <div class="coupon-status miss" id="coupon-700-status">尚未達到門檻</div>
+      </div>
+    </div>
+    <!-- $1000 coupon -->
+    <div class="coupon-ticket inactive" id="coupon-1000">
+      <div class="coupon-left" style="background:linear-gradient(135deg,#FF5722,#E64A19)">
+        <div class="coupon-ico">🎫</div>
+        <div class="coupon-discount">200</div>
+        <div class="coupon-discount-unit">元折扣</div>
+      </div>
+      <div class="coupon-right">
+        <div class="coupon-title">大額折抵券</div>
+        <div class="coupon-dashed"></div>
+        <div class="coupon-cond">消費滿 <strong>$1000</strong> 折抵 $200</div>
+        <div class="coupon-status miss" id="coupon-1000-status">尚未達到門檻</div>
+      </div>
+    </div>
+    <!-- $5000 coupon -->
+    <div class="coupon-ticket inactive" id="coupon-5000">
+      <div class="coupon-left" style="background:linear-gradient(135deg,#C9A84C,#A07830)">
+        <div class="coupon-ico">🥩</div>
+        <div class="coupon-discount" style="font-size:15px">肉品</div>
+        <div class="coupon-discount-unit">一份贈送</div>
+      </div>
+      <div class="coupon-right">
+        <div class="coupon-title">頂級贈肉券</div>
+        <div class="coupon-dashed"></div>
+        <div class="coupon-cond">消費滿 <strong>$5000</strong> 贈送任一肉品一份</div>
+        <div class="coupon-status miss" id="coupon-5000-status">尚未達到門檻</div>
+      </div>
+    </div>
+  </div>
+  <div class="sum-card">
+    <div class="sum-row"><span class="lb">小計</span><span class="vl" id="subtotal-val"></span></div>
+    <div class="sum-row" id="coupon-row" style="display:none"><span class="lb" id="coupon-row-label">折價券折抵</span><span class="vl" style="color:var(--green)" id="coupon-row-val"></span></div>
+    <div class="sum-row"><span class="lb">一成服務費（10%）</span><span class="vl" id="service-val"></span></div>
+  </div>
+  <div class="total-card"><span class="tlb">合計 TOTAL</span><span class="tam" id="total-val"></span></div>
+  <div id="sum-remark" style="display:none;margin-top:10px;font-size:12px;color:#9A7050;padding:10px 14px;background:white;border-radius:12px;border:2px solid var(--parchment);">📝 備註：<span id="remark-text"></span></div>
+  <div class="svc-note">◆ 本店加收一成服務費 ◆</div>
+
+  <!-- 加點區 -->
+  <div style="margin-top:16px">
+    <div style="font-family:'Noto Serif TC',serif;font-size:14px;font-weight:700;color:var(--gold2);margin-bottom:6px;display:flex;align-items:center;gap:6px;">
+      ➕ 補充加點
+      <span style="flex:1;height:1px;background:linear-gradient(90deg,rgba(201,168,76,.35),transparent);display:inline-block"></span>
+    </div>
+    <textarea id="extra-order" rows="3" placeholder="如需補點請在此輸入，例如：再加一份白蝦、多一碗烏龍麵…（可不填）" style="margin-top:0"></textarea>
+  </div>
+
+  <!-- 簽名區 -->
+  <div style="margin-top:18px">
+    <div style="font-family:'Noto Serif TC',serif;font-size:14px;font-weight:700;color:var(--gold2);margin-bottom:8px;display:flex;align-items:center;gap:6px;">
+      ✍️ 顧客簽名確認
+      <span style="flex:1;height:1px;background:linear-gradient(90deg,rgba(201,168,76,.35),transparent);display:inline-block"></span>
+    </div>
+
+    <!-- 警示提醒 -->
+    <div style="background:linear-gradient(135deg,#FFF8E1,#FFF3CD);border:2px solid #FFD54F;border-radius:14px;padding:12px 14px;margin-bottom:12px;">
+      <div style="font-size:13px;font-weight:700;color:#E65100;margin-bottom:5px;">⚠️ 簽名前請仔細確認以下事項</div>
+      <div style="font-size:12px;color:#6D4C41;line-height:1.9;">
+        ✅ 桌號是否正確？<br>
+        ✅ 湯底、肉品、附餐有沒有漏點？<br>
+        ✅ 飲料甜度冰塊選對了嗎？<br>
+        ✅ 有無補充加點需要填寫？<br>
+        <span style="color:#BF360C;font-weight:700;">⚡ 簽名確認後即無法更改，請確認無誤再簽名！</span>
+      </div>
+    </div>
+
+    <div style="background:white;border:2px solid var(--parchment);border-radius:16px;overflow:hidden;box-shadow:var(--shadow2);" id="sig-box">
+      <div style="padding:10px 14px;border-bottom:1px solid var(--cream2);display:flex;align-items:center;justify-content:space-between;">
+        <span style="font-size:11px;color:#BBA080" id="sig-hint">請在下方空白處簽名</span>
+        <button id="sig-clear-btn" onclick="clearSig()" style="background:none;border:1.5px solid var(--parchment);border-radius:8px;padding:3px 10px;font-size:11px;color:#9A7050;cursor:pointer;font-family:'Noto Sans TC',sans-serif;">清除</button>
+      </div>
+      <canvas id="sig-canvas" style="width:100%;display:block;touch-action:none;cursor:crosshair;" height="130"></canvas>
+    </div>
+
+    <!-- 確認簽名按鈕 -->
+    <div id="sig-confirm-area" style="margin-top:10px;display:none;">
+      <button onclick="confirmSig()" style="
+        width:100%;padding:13px;border:none;border-radius:14px;
+        background:linear-gradient(135deg,#2E7D52,#1B5E20);
+        color:white;font-family:'Noto Serif TC',sans-serif;
+        font-size:14px;font-weight:700;cursor:pointer;
+        box-shadow:0 4px 14px rgba(46,125,82,.4);
+        letter-spacing:1px;
+      ">✅ 確認簽名，送出訂單</button>
+      <div style="text-align:center;font-size:11px;color:var(--crimson);margin-top:6px;font-weight:700;">⚡ 按下後訂單即送出，無法更改</div>
+    </div>
+
+    <!-- 已確認狀態 -->
+    <div id="sig-confirmed-badge" style="display:none;margin-top:10px;background:linear-gradient(135deg,#E8F5E9,#F1F8E9);border:2px solid #81C784;border-radius:14px;padding:12px 16px;display:none;align-items:center;gap:10px;">
+      <span style="font-size:24px">✅</span>
+      <div>
+        <div style="font-family:'Noto Serif TC',serif;font-size:13px;font-weight:700;color:#2E7D52;">簽名已確認</div>
+        <div style="font-size:11px;color:#558B2F;">訂單已鎖定，無法更改</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 店家簽名 -->
+  <div style="margin-top:14px">
+    <div style="font-family:'Noto Serif TC',serif;font-size:14px;font-weight:700;color:var(--gold2);margin-bottom:8px;display:flex;align-items:center;gap:6px;">
+      🏮 店家確認簽章
+      <span style="flex:1;height:1px;background:linear-gradient(90deg,rgba(201,168,76,.35),transparent);display:inline-block"></span>
+    </div>
+    <div style="background:white;border:2px solid var(--parchment);border-radius:16px;padding:14px;box-shadow:var(--shadow2);min-height:180px;display:flex;align-items:center;justify-content:center;">
+      <div id="owner-sig-display">
+        <div style="font-size:12px;color:#D4B896;text-align:center;letter-spacing:1px;">🔒 顧客簽名確認後自動顯示</div>
+      </div>
+    </div>
+    <div id="owner-sig-btn-wrap" style="display:none;margin-top:10px;">
+      <button onclick="playOwnerSig()" style="
+        width:100%;padding:12px;border:none;border-radius:14px;
+        background:linear-gradient(135deg,var(--gold),var(--gold2));
+        color:white;font-family:'Noto Serif TC',sans-serif;
+        font-size:14px;font-weight:700;cursor:pointer;
+        box-shadow:0 4px 14px rgba(201,168,76,.45);
+        letter-spacing:1px;
+      ">🏮 按下蓋章確認</button>
+    </div>
+  </div>
+
+  <div class="nav-row" style="margin-top:20px">
+    <button class="btn btn-back" id="back-from-summary" onclick="goStep(7)">← 返回</button>
+    <button class="btn btn-next" id="submit-btn" onclick="submitOrder()" style="display:none">送出訂單 🔥</button>
+  </div>
+</div>
+
+<!-- Success -->
+<div class="success" id="success">
+  <span class="suc-ico">🎉</span>
+  <h2>訂單已送出！</h2>
+  <p>您的點餐已成功送達廚房<br>請稍候，服務人員將為您服務</p>
+  <div class="order-num-big" id="order-num">#001</div>
+  <p style="font-size:12px;color:#BBA080;letter-spacing:1px;">謝謝光臨米粒火鍋店 🍲<br>祝您用餐愉快！</p>
+  <button class="btn-restart" onclick="restart()">重新點餐</button>
+</div>
+
+<!-- Float cart -->
+<div class="float-cart" id="float-cart">
+  <div><div class="fc-lbl" id="cart-label">尚未選擇任何餐點</div><div class="fc-amt" id="cart-total">$0</div><div class="fc-note">以上金額未含服務費</div></div>
+  <div class="fc-pot">🍲</div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════
+   ★ Firebase 設定 — 換成你的 Database URL
+   ═══════════════════════════════════════════════
+   格式： https://你的專案名稱-default-rtdb.firebaseio.com
+   ★ 同時要在 Firebase Console → Realtime Database
+     → Rules 設定讀寫規則（測試時可先設 true）
+═══════════════════════════════════════════════ */
+const FIREBASE_URL = 'https://milipot-default-rtdb.firebaseio.com';
+
+const MENU={
+  soups:[{name:'經典昆布',price:0,emoji:'🌿'},{name:'藥膳麻油',price:20,emoji:'🫚'},{name:'香甜番茄',price:25,emoji:'🍅'},{name:'南洋咖哩',price:35,emoji:'🍛'},{name:'韓式泡菜',price:45,emoji:'🌶️'},{name:'四川麻辣',price:50,emoji:'🔥'},{name:'起司牛奶',price:60,emoji:'🧀'}],
+  meats:[{name:'活力梅花豬',price:340,tier:'豬',emoji:'🐷'},{name:'無骨嫩雞腿',price:350,tier:'雞',emoji:'🐔'},{name:'美國培根牛',price:370,tier:'牛',emoji:'🐄'},{name:'紐澳低脂牛',price:420,tier:'牛',emoji:'🐂'},{name:'洛富氣冷雞',price:450,tier:'雞',emoji:'🐓'},{name:'伊比利豬豬',price:490,tier:'豬',emoji:'🐖'},{name:'嫩肩羊咩咩',price:520,tier:'羊',emoji:'🐑'},{name:'美國牛小排',price:600,tier:'牛',emoji:'🥩'},{name:'龍蝦海陸雙拼',price:700,tier:'海陸',emoji:'🦞',isLobster:true}],
+  lobsterMeats:[{name:'活力梅花豬',price:340,emoji:'🐷'},{name:'無骨嫩雞腿',price:350,emoji:'🐔'},{name:'美國培根牛',price:370,emoji:'🐄'}],
+  sides:[
+    {name:'白飯',price:0,emoji:'🍚'},
+    {name:'滷肉飯',price:10,emoji:'🍱'},
+    {name:'王子麵',price:15,emoji:'🍜'},
+    {name:'新鮮牧場雞蛋',price:15,emoji:'🥚'},
+    {name:'寬粉條',price:20,emoji:'🫙'},
+    {name:'手工烏龍麵',price:25,emoji:'🍝'},
+    {name:'韓國拉麵',price:30,emoji:'🍲'},
+    {name:'冬粉',price:15,emoji:'🍥'},
+    {name:'米線',price:20,emoji:'🍜'},
+    {name:'芋頭',price:25,emoji:'🟣'},
+    {name:'南瓜',price:20,emoji:'🎃'},
+    {name:'豆腐',price:20,emoji:'⬜'},
+    {name:'凍豆腐',price:25,emoji:'🧊'},
+    {name:'腸旺',price:30,emoji:'🍠'},
+    {name:'手工丸子',price:30,emoji:'🟤'},
+    {name:'蒸蛋',price:25,emoji:'🥚'},
+    {name:'糯米腸',price:30,emoji:'🌭'},
+    {name:'炸豆皮',price:20,emoji:'🫓'},
+    {name:'雜糧饅頭',price:15,emoji:'🍞'},
+    {name:'地瓜',price:20,emoji:'🍠'},
+  ],
+  addons:[
+    {name:'玉米',price:10,emoji:'🌽'},
+    {name:'青菜',price:30,emoji:'🥬'},
+    {name:'火鍋料',price:30,emoji:'🍢'},
+    {name:'白蝦',price:60,emoji:'🦐'},
+    {name:'蛤蜊',price:60,emoji:'🐚'},
+    {name:'透抽',price:70,emoji:'🦑'},
+    {name:'干貝',price:80,emoji:'🫧'},
+    {name:'豬血糕',price:25,emoji:'🟫'},
+    {name:'豬腸',price:35,emoji:'🌀'},
+    {name:'毛肚',price:40,emoji:'🐄'},
+    {name:'鴨血',price:30,emoji:'🔴'},
+    {name:'魚餃',price:35,emoji:'🥟'},
+    {name:'蝦餃',price:40,emoji:'🥟'},
+    {name:'燕餃',price:35,emoji:'🥟'},
+    {name:'貢丸',price:25,emoji:'⚪'},
+    {name:'豆皮捲',price:25,emoji:'🫙'},
+    {name:'金針菇',price:20,emoji:'🍄'},
+    {name:'杏鮑菇',price:25,emoji:'🍄'},
+    {name:'高麗菜',price:20,emoji:'🥦'},
+    {name:'茼蒿',price:20,emoji:'🌿'},
+  ],
+  drinks:[
+    {name:'古早味紅茶',price:25,emoji:'🍵'},
+    {name:'義豐冬瓜茶',price:30,emoji:'🫖'},
+    {name:'冬瓜檸檬',price:30,emoji:'🍋'},
+    {name:'新鮮鮮奶茶',price:35,emoji:'🧋'},
+    {name:'青茶拿鐵',price:35,emoji:'🍃'},
+    {name:'黑糖珍珠奶茶',price:45,emoji:'🫧'},
+    {name:'抹茶牛奶',price:40,emoji:'🍵'},
+    {name:'芒果冰沙',price:45,emoji:'🥭'},
+    {name:'草莓果汁',price:40,emoji:'🍓'},
+    {name:'柳橙汁',price:35,emoji:'🍊'},
+    {name:'蘋果汁',price:35,emoji:'🍎'},
+    {name:'養樂多綠茶',price:30,emoji:'🥛'},
+    {name:'台灣啤酒',price:60,emoji:'🍺'},
+    {name:'可樂',price:25,emoji:'🥤'},
+    {name:'雪碧',price:25,emoji:'🫙'},
+    {name:'溫開水',price:0,emoji:'💧'},
+  ],
+};
+
+const order={table:null,potCount:0,pots:[],meats:{},lobsterMeat:null,sides:{'白飯':1},addons:{},drinks:{},birthday:null,birthdayMeat:null};
+// drinks structure: { name: {qty, sweet, ice, timing} }
+const SWEET_OPTS=['全糖','少糖','半糖','微糖','無糖'];
+const ICE_OPTS=['正常冰','少冰','微冰','去冰','熱'];
+const TIMING_OPTS=['先上','餐後'];
+let currentStep=0;
+
+// Toast
+function showToast(msg,isErr=false){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className='toast'+(isErr?' err':'');
+  setTimeout(()=>t.classList.add('show'),10);
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+// Tables
+function renderTables(){
+  const el=document.getElementById('table-btns');el.innerHTML='';
+  for(let i=1;i<=12;i++){
+    const b=document.createElement('button');
+    b.className='table-btn'+(order.table===i?' active':'');
+    b.textContent='桌 '+i;
+    b.onclick=()=>{order.table=i;document.querySelectorAll('.table-btn').forEach(x=>x.classList.remove('active'));b.classList.add('active');updateCart();};
+    el.appendChild(b);
+  }
+}
+function validateTable(){if(!order.table){showToast('請選擇桌號！',true);return;}goStep(1);}
+
+// ── SOUPS (multi-pot) ──
+let activePotIdx = 0; // which pot is currently being edited
+
+function setPotCount(n){
+  order.potCount = n;
+  // Resize pots array
+  while(order.pots.length < n) order.pots.push({left:null,right:null});
+  order.pots = order.pots.slice(0, n);
+  // Update buttons
+  document.querySelectorAll('#pot-count-btns .table-btn').forEach((b,i)=>{
+    b.classList.toggle('active', i+1===n);
+  });
+  activePotIdx = 0;
+  renderPotBoxes();
+  renderSoupGrid();
+}
+
+function renderPotBoxes(){
+  const el=document.getElementById('pot-boxes');el.innerHTML='';
+  order.pots.forEach((pot,i)=>{
+    const isDone=pot.left&&pot.right;
+    const isActive=i===activePotIdx;
+    const box=document.createElement('div');
+    box.className='pot-box'+(isActive?' active-pot':'');
+    box.innerHTML=`
+      <div class="pot-box-title">
+        <span>第 ${i+1} 鍋</span>
+        <span class="pot-status ${isDone?'done':'todo'}">${isDone?'✓ 已選好':'請選湯底 →'}</span>
+      </div>
+      <div class="pot-inner">
+        <div class="soup-slot ${pot.left?'filled-red':''}" style="flex:1;min-height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;text-align:center;padding:6px 8px;line-height:1.4;border:1.5px dashed rgba(155,27,48,.2);color:#BBA080;background:rgba(255,255,255,.6);transition:all .3s;">
+          ${pot.left ? pot.left.emoji+' '+pot.left.name : '左鍋'}
+        </div>
+        <div style="display:flex;align-items:center;font-size:20px;color:var(--gold);">☯</div>
+        <div class="soup-slot ${pot.right?'filled-blue':''}" style="flex:1;min-height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;text-align:center;padding:6px 8px;line-height:1.4;border:1.5px dashed rgba(155,27,48,.2);color:#BBA080;background:rgba(255,255,255,.6);transition:all .3s;">
+          ${pot.right ? pot.right.emoji+' '+pot.right.name : '右鍋'}
+        </div>
+      </div>
+    `;
+    box.onclick=()=>{ activePotIdx=i; renderPotBoxes(); renderSoupGrid(); };
+    el.appendChild(box);
+  });
+  // Apply inline styles for filled slots
+  el.querySelectorAll('.filled-red').forEach(s=>{Object.assign(s.style,{background:'linear-gradient(135deg,#9B1B30,#6B0F20)',color:'white',borderColor:'transparent'});});
+  el.querySelectorAll('.filled-blue').forEach(s=>{Object.assign(s.style,{background:'linear-gradient(135deg,#1565a8,#0D47A1)',color:'white',borderColor:'transparent'});});
+}
+
+function renderSoupGrid(){
+  const picker=document.getElementById('soup-picker');
+  if(!order.potCount){ picker.style.display='none'; return; }
+  picker.style.display='block';
+  document.getElementById('soup-picker-label').textContent=`正在選第 ${activePotIdx+1} 鍋的湯底（選 2 種）`;
+  const el=document.getElementById('soup-grid');el.innerHTML='';
+  const pot=order.pots[activePotIdx]||{left:null,right:null};
+  MENU.soups.forEach(item=>{
+    const sel=(pot.left&&pot.left.name===item.name)||(pot.right&&pot.right.name===item.name);
+    const c=document.createElement('div');c.className='option-card'+(sel?' selected':'');
+    c.innerHTML=`<div class="ck"></div><div class="card-avatar">${item.emoji}</div><div class="card-name">${item.name}</div><div class="card-price">${item.price===0?'<span class="free-tag">免費</span>':'+$'+item.price}</div>`;
+    c.onclick=()=>toggleSoupForPot(activePotIdx,item);
+    el.appendChild(c);
+  });
+}
+
+function toggleSoupForPot(potIdx, item){
+  const pot=order.pots[potIdx];
+  // Deselect if already chosen
+  if(pot.left&&pot.left.name===item.name){ pot.left=null; }
+  else if(pot.right&&pot.right.name===item.name){ pot.right=null; }
+  // Select into available slot
+  else if(!pot.left){ pot.left=item; }
+  else if(!pot.right){ pot.right=item; }
+  else {
+    // Both full — replace oldest (left)
+    pot.left=pot.right; pot.right=item;
+  }
+  renderPotBoxes();
+  renderSoupGrid();
+  updateCart();
+}
+
+function validateSoups(){
+  if(!order.potCount){ showToast('請先選擇幾鍋！',true); return; }
+  const incomplete=order.pots.findIndex(p=>!p.left||!p.right);
+  if(incomplete>-1){ showToast(`第 ${incomplete+1} 鍋還沒選好湯底！`,true); return; }
+  goStep(2);
+}
+
+// Meats
+function renderMeats(){
+  const el=document.getElementById('meat-list');el.innerHTML='';
+  const tl={'豬':'豬肉','雞':'雞肉','牛':'牛肉','羊':'羊肉','海陸':'海陸拼盤'};
+  [...new Set(MENU.meats.map(m=>m.tier))].forEach(tier=>{
+    const h=document.createElement('div');h.className='cat-header';h.textContent=tl[tier]||tier;el.appendChild(h);
+    const g=document.createElement('div');g.className='card-grid';
+    MENU.meats.filter(m=>m.tier===tier).forEach(item=>{
+      const qty=order.meats[item.name]||0;
+      const c=document.createElement('div');c.className='option-card'+(qty>0?' selected':'');c.id='mc-'+item.name;
+      const ln=item.isLobster?`<div class="lob-note">🦞×4 ＋ 配肉選一</div>`:'';
+      const qc=qty>0?`<div class="meat-qc" onclick="event.stopPropagation()"><button class="mq-btn" onclick="chgMeat('${item.name}',-1)">−</button><span class="mq-num" id="mqn-${item.name}">${qty}</span><button class="mq-btn" onclick="chgMeat('${item.name}',1)">＋</button></div>`:'';
+      c.innerHTML=`<div class="ck"></div><div class="card-avatar">${item.emoji}</div><div class="card-name">${item.name}${ln}</div><div class="card-price">+$${item.price}</div>${qc}`;
+      c.onclick=()=>toggleMeat(item);g.appendChild(c);
+    });el.appendChild(g);
+  });renderLobPanel();
+}
+function toggleMeat(item){if((order.meats[item.name]||0)>0){delete order.meats[item.name];if(item.isLobster)order.lobsterMeat=null;}else order.meats[item.name]=1;renderMeats();updateCart();}
+function chgMeat(name,d){const next=Math.max(0,(order.meats[name]||0)+d);if(next===0){delete order.meats[name];if(MENU.meats.find(m=>m.name===name&&m.isLobster))order.lobsterMeat=null;}else order.meats[name]=next;renderMeats();updateCart();}
+function renderLobPanel(){
+  const has=(order.meats['龍蝦海陸雙拼']||0)>0;
+  document.getElementById('lobster-panel').classList.toggle('show',has);if(!has)return;
+  const g=document.getElementById('lobster-meat-grid');g.innerHTML='';
+  MENU.lobsterMeats.forEach(item=>{
+    const c=document.createElement('div');c.className='option-card'+(order.lobsterMeat===item.name?' selected':'');
+    c.innerHTML=`<div class="ck"></div><div class="card-avatar">${item.emoji}</div><div class="card-name">${item.name}</div><div class="card-price" style="font-size:12px;color:var(--gold2)">+$${item.price}</div>`;
+    c.onclick=()=>{order.lobsterMeat=item.name;document.querySelectorAll('#lobster-meat-grid .option-card').forEach(x=>x.classList.remove('selected'));c.classList.add('selected');};g.appendChild(c);
+  });
+}
+function validateMeats(){if(Object.keys(order.meats).length<1){showToast('請至少選擇一種肉品！',true);return;}if((order.meats['龍蝦海陸雙拼']||0)>0&&!order.lobsterMeat){showToast('請選擇龍蝦搭配肉！',true);return;}goStep(3);}
+
+// Qty list
+function renderQtyList(items,cid,key){
+  const el=document.getElementById(cid);el.innerHTML='';
+  items.forEach(item=>{
+    const qty=order[key][item.name]||0;
+    const row=document.createElement('div');row.className='qty-row'+(qty>0?' active':'');row.id=`qr-${key}-${item.name}`;
+    row.innerHTML=`<div class="qty-left"><div class="qty-emo">${item.emoji}</div><div class="qty-info"><div class="qname">${item.name}</div><div class="qprice">${item.price===0?'<span style="color:var(--green);font-weight:700">免費</span>':'+$'+item.price+' / 份'}</div></div></div><div class="qty-ctrl"><button class="qty-btn" onclick="chgQty('${key}','${item.name}',${item.price},-1)">−</button><div class="qty-num" id="qn-${key}-${item.name}">${qty}</div><button class="qty-btn" onclick="chgQty('${key}','${item.name}',${item.price},1)">＋</button></div>`;
+    el.appendChild(row);
+  });
+}
+function chgQty(key,name,price,d){const next=Math.max(0,(order[key][name]||0)+d);if(next===0)delete order[key][name];else order[key][name]=next;const qn=document.getElementById(`qn-${key}-${name}`);if(qn)qn.textContent=next;const row=document.getElementById(`qr-${key}-${name}`);if(row)row.classList.toggle('active',next>0);updateCart();}
+function validateSides(){goStep(4);}
+
+// ── DRINKS (special render with sweet/ice/timing) ──
+function renderDrinks(){
+  const el=document.getElementById('drink-list');el.innerHTML='';
+  MENU.drinks.forEach(item=>{
+    const d=order.drinks[item.name];
+    const qty=d?d.qty:0;
+    const isActive=qty>0;
+    const card=document.createElement('div');
+    card.className='drink-card'+(isActive?' active':'');
+    card.id='dc-'+item.name;
+
+    // Summary tags shown on top row when active
+    let tagHtml='';
+    if(isActive&&d){
+      if(d.sweet)tagHtml+=`<span class="dtag sweet">🍬${d.sweet}</span>`;
+      if(d.ice)tagHtml+=`<span class="dtag ice">🧊${d.ice}</span>`;
+      if(d.timing)tagHtml+=`<span class="dtag timing">${d.timing==='先上'?'🔔先上':'🍽️餐後'}</span>`;
+    }
+
+    const mkPills=(opts,type,current)=>opts.map(o=>`<button class="pill pill-${type}${current===o?' sel':''}" onclick="setDrinkOpt(event,'${item.name}','${type}','${o}')">${o}</button>`).join('');
+
+    card.innerHTML=`
+      <div class="drink-card-top" onclick="toggleDrink('${item.name}',${item.price})">
+        <div class="drink-card-info">
+          <div class="drink-emo">${item.emoji}</div>
+          <div><div class="drink-dname">${item.name}</div><div class="drink-dprice">+$${item.price} / 杯</div>
+          ${tagHtml?`<div style="margin-top:4px">${tagHtml}</div>`:''}
+          </div>
+        </div>
+        <div class="drink-qty-ctrl" onclick="event.stopPropagation()">
+          <button class="qty-btn" onclick="chgDrinkQty('${item.name}',${item.price},-1)" style="width:28px;height:28px;font-size:15px">−</button>
+          <div class="qty-num" id="dqn-${item.name}" style="font-size:15px">${qty}</div>
+          <button class="qty-btn" onclick="chgDrinkQty('${item.name}',${item.price},1)" style="width:28px;height:28px;font-size:15px">＋</button>
+        </div>
+      </div>
+      ${isActive?`<div class="drink-opts">
+        <div class="drink-opt-row"><div class="drink-opt-label">🍬 甜度</div><div class="pill-group">${mkPills(SWEET_OPTS,'sweet',d.sweet)}</div></div>
+        <div class="drink-opt-row"><div class="drink-opt-label">🧊 冰塊</div><div class="pill-group">${mkPills(ICE_OPTS,'ice',d.ice)}</div></div>
+        <div class="drink-opt-row" style="margin-bottom:0"><div class="drink-opt-label">🔔 上餐時機</div><div class="pill-group">${mkPills(TIMING_OPTS,'timing',d.timing)}</div></div>
+      </div>`:''}
+    `;
+    el.appendChild(card);
+  });
+}
+
+function toggleDrink(name,price){
+  if(order.drinks[name]){
+    // just expand/collapse — already handled by card active state
+    // clicking top when active: do nothing (user uses − to remove)
+  } else {
+    order.drinks[name]={qty:1,sweet:'全糖',ice:'正常冰',timing:'先上'};
+    updateCart();renderDrinks();
+  }
+}
+
+function chgDrinkQty(name,price,d){
+  const cur=order.drinks[name];
+  if(!cur&&d>0){order.drinks[name]={qty:1,sweet:'全糖',ice:'正常冰',timing:'先上'};updateCart();renderDrinks();return;}
+  if(!cur)return;
+  const next=Math.max(0,cur.qty+d);
+  if(next===0){delete order.drinks[name];updateCart();renderDrinks();return;}
+  order.drinks[name].qty=next;
+  const el=document.getElementById('dqn-'+name);if(el)el.textContent=next;
+  updateCart();
+}
+
+function setDrinkOpt(e,name,type,val){
+  e.stopPropagation();
+  if(!order.drinks[name])return;
+  order.drinks[name][type]=val;
+  renderDrinks();
+}
+
+// Nav
+function goStep(n){
+  document.querySelectorAll('.section').forEach((s,i)=>s.classList.toggle('active',i===n));
+  document.getElementById('success').classList.remove('active');
+  document.querySelectorAll('.step-dot').forEach((d,i)=>{d.classList.toggle('active',i===n);d.classList.toggle('done',i<n);});
+  currentStep=n;window.scrollTo(0,0);
+  document.getElementById('float-cart').classList.toggle('hidden',n===8);
+  if(n===8){renderSummary();setTimeout(()=>{initSigPad();initOwnerSig();},50);}
+  if(n===7){setTimeout(()=>initWheel(),50);}
+}
+function tryGoStep(n){if(n<=currentStep)goStep(n);}
+
+// ── BIRTHDAY ──
+function selectBday(type){
+  order.birthday=type;
+  order.birthdayMeat=null;
+  ['month','day','none'].forEach(t=>{
+    const el=document.getElementById('bday-'+t);
+    el.className='bday-opt'+(t===type?' sel-'+t:'');
+  });
+  const panel=document.getElementById('bday-meat-panel');
+  if(type==='day'){
+    panel.classList.add('show');
+    renderBdayMeats();
+  } else {
+    panel.classList.remove('show');
+  }
+}
+
+function renderBdayMeats(){
+  const grid=document.getElementById('bday-meat-grid');grid.innerHTML='';
+  MENU.meats.filter(m=>!m.isLobster).forEach(item=>{
+    const c=document.createElement('div');
+    c.className='option-card'+(order.birthdayMeat===item.name?' selected':'');
+    c.innerHTML=`<div class="ck"></div><div class="card-avatar">${item.emoji}</div><div class="card-name">${item.name}</div><div class="card-price" style="color:var(--green);font-size:12px">🎁 免費贈送</div>`;
+    c.onclick=()=>{
+      order.birthdayMeat=item.name;
+      document.querySelectorAll('#bday-meat-grid .option-card').forEach(x=>x.classList.remove('selected'));
+      c.classList.add('selected');
+    };
+    grid.appendChild(c);
+  });
+}
+
+function validateBday(){
+  // 沒有選 = 視為非壽星
+  if(!order.birthday) order.birthday='none';
+  if(order.birthday==='day'&&!order.birthdayMeat){showToast('當日壽星請選擇贈送肉品！',true);return;}
+  goStep(7);
+}
+function calcSub(){
+  let t=0;
+  order.pots.forEach(p=>{if(p.left)t+=p.left.price;if(p.right)t+=p.right.price;});
+  Object.entries(order.meats).forEach(([n,q])=>{const m=MENU.meats.find(x=>x.name===n);if(m)t+=m.price*q;});
+  Object.entries(order.sides).forEach(([n,q])=>{const m=MENU.sides.find(x=>x.name===n);if(m)t+=m.price*q;});
+  Object.entries(order.addons).forEach(([n,q])=>{const m=MENU.addons.find(x=>x.name===n);if(m)t+=m.price*q;});
+  Object.entries(order.drinks).forEach(([n,d])=>{const m=MENU.drinks.find(x=>x.name===n);if(m)t+=m.price*d.qty;});
+  return t;
+}
+function updateCart(){
+  const sub=calcSub();document.getElementById('cart-total').textContent='$'+sub;
+  const p=[];if(order.table)p.push('🪑桌'+order.table);if(order.potCount>0)p.push(`🍲${order.potCount}鍋`);const mc=Object.keys(order.meats).length;if(mc>0)p.push(`🥩${mc}種`);
+  document.getElementById('cart-label').textContent=p.join(' ・ ')||'尚未選擇任何餐點';
+}
+
+// Summary
+function calcCoupon(sub){
+  if(sub>=5000) return {discount:0, label:'滿$5000贈肉一份', isMeat:true};
+  if(sub>=1000) return {discount:200,label:'滿$1000折$200'};
+  if(sub>=700)  return {discount:150,label:'滿$700折$150'};
+  if(sub>=500)  return {discount:70, label:'滿$500折$70'};
+  if(sub>=200)  return {discount:30, label:'滿$200折$30'};
+  return {discount:0, label:''};
+}
+
+function renderSummary(){
+  const sub=calcSub();
+  const coupon=calcCoupon(sub);
+  const afterDiscount=sub-coupon.discount;
+  const service=Math.round(afterDiscount*.1);
+  const total=afterDiscount+service;
+  const mkR=(lb,vl)=>`<div class="sum-row"><span class="lb">${lb}</span><span class="vl">${vl}</span></div>`;
+  document.getElementById('sum-table').textContent='第 '+order.table+' 桌';
+  document.getElementById('sum-soups').innerHTML=order.pots.length
+    ? order.pots.map((p,i)=>`<div class="sum-row"><span class="lb">第 ${i+1} 鍋</span><span class="vl">${p.left?p.left.emoji+p.left.name:'—'} ☯ ${p.right?p.right.emoji+p.right.name:'—'}</span></div>`).join('')
+    : '<div style="color:#ccc;font-size:13px;padding:4px 0">未選</div>';
+  let mH='';Object.entries(order.meats).forEach(([name,qty])=>{const item=MENU.meats.find(m=>m.name===name);if(!item)return;let lb=item.emoji+' '+name+(qty>1?` × ${qty}`:'');if(item.isLobster&&order.lobsterMeat){const lm=MENU.lobsterMeats.find(x=>x.name===order.lobsterMeat);lb+=`（搭配：${lm?lm.emoji:''}${order.lobsterMeat}）`;}mH+=mkR(lb,'+$'+item.price*qty);});
+  document.getElementById('sum-meats').innerHTML=mH||'<div style="color:#ccc;font-size:13px;padding:4px 0">未選</div>';
+  let sH='';Object.entries(order.sides).forEach(([name,qty])=>{const item=MENU.sides.find(s=>s.name===name);if(!item)return;sH+=mkR(item.emoji+' '+name+(qty>1?` × ${qty}`:''),item.price===0?'免費':'+$'+item.price*qty);});
+  document.getElementById('sum-sides').innerHTML=sH||'<div style="color:#ccc;font-size:13px;padding:4px 0">未選</div>';
+  let eH='';Object.entries(order.addons).forEach(([n,q])=>{const i=MENU.addons.find(a=>a.name===n);eH+=mkR(i.emoji+' '+n+` × ${q}`,'+$'+i.price*q);});
+  Object.entries(order.drinks).forEach(([n,d])=>{
+    const i=MENU.drinks.find(x=>x.name===n);if(!i)return;
+    const tags=[];
+    if(d.sweet)tags.push(`<span class="dtag sweet">🍬${d.sweet}</span>`);
+    if(d.ice)tags.push(`<span class="dtag ice">🧊${d.ice}</span>`);
+    if(d.timing)tags.push(`<span class="dtag timing">${d.timing==='先上'?'🔔先上':'🍽️餐後'}</span>`);
+    const tagStr=tags.length?`<div style="margin-top:3px">${tags.join('')}</div>`:'';
+    eH+=`<div class="sum-row"><span class="lb">${i.emoji} ${n}${d.qty>1?` × ${d.qty}`:''}${tagStr}</span><span class="vl">+$${i.price*d.qty}</span></div>`;
+  });
+  document.getElementById('sum-extras').innerHTML=eH||'<div style="color:#ccc;font-size:13px;padding:4px 0">未點選</div>';
+  // Birthday
+  const bdayCard=document.getElementById('sum-bday-card');
+  const bdayEl=document.getElementById('sum-bday');
+  if(order.birthday&&order.birthday!=='none'){
+    bdayCard.style.display='block';
+    if(order.birthday==='month'){
+      bdayEl.innerHTML=mkR('🎁 當月壽星：白蝦 × 2 份','<span style="color:var(--green);font-weight:900">免費</span>');
+    } else if(order.birthday==='day'){
+      const m=MENU.meats.find(x=>x.name===order.birthdayMeat);
+      bdayEl.innerHTML=mkR(`🎉 當日壽星：${m?m.emoji+' ':''}`+(order.birthdayMeat||'—'),'<span style="color:var(--green);font-weight:900">免費</span>');
+    }
+  } else {
+    bdayCard.style.display='none';
+  }
+  // Coupon UI
+  const COUPON_TIERS=[
+    {id:'200', min:200,  next:500,  label:'滿$200折$30',   hit:'✓ 已自動套用！折抵 $30'},
+    {id:'500', min:500,  next:700,  label:'滿$500折$70',   hit:'✓ 已自動套用！折抵 $70'},
+    {id:'700', min:700,  next:1000, label:'滿$700折$150',  hit:'✓ 已自動套用！折抵 $150'},
+    {id:'1000',min:1000, next:5000, label:'滿$1000折$200', hit:'✓ 已自動套用！折抵 $200'},
+    {id:'5000',min:5000, next:null, label:'滿$5000贈肉一份',hit:'✓ 已自動套用！贈送肉品一份 🥩'},
+  ];
+  // Find which tier is active (highest met)
+  let activeTier=null;
+  for(let i=COUPON_TIERS.length-1;i>=0;i--){
+    if(sub>=COUPON_TIERS[i].min){activeTier=COUPON_TIERS[i];break;}
+  }
+  COUPON_TIERS.forEach(tier=>{
+    const el=document.getElementById('coupon-'+tier.id);
+    const st=document.getElementById('coupon-'+tier.id+'-status');
+    if(!el||!st) return;
+    if(activeTier&&tier.id===activeTier.id){
+      el.className='coupon-ticket active';
+      st.className='coupon-status hit';
+      st.textContent=tier.hit;
+    } else if(activeTier&&COUPON_TIERS.indexOf(tier)<COUPON_TIERS.indexOf(activeTier)){
+      el.className='coupon-ticket inactive';
+      st.className='coupon-status miss';
+      st.textContent='已升級為更高折抵券';
+    } else {
+      el.className='coupon-ticket inactive';
+      st.className='coupon-status miss';
+      const need=tier.min-sub;
+      st.textContent=`再消費 $${need} 可獲得`;
+    }
+  });
+  const couponRow=document.getElementById('coupon-row');
+  if(coupon.discount>0){
+    couponRow.style.display='';
+    document.getElementById('coupon-row-label').textContent='🎟️ 折價券折抵（'+coupon.label+')';
+    document.getElementById('coupon-row-val').textContent='−$'+coupon.discount;
+  } else if(coupon.isMeat){
+    couponRow.style.display='';
+    document.getElementById('coupon-row-label').textContent='🥩 頂級贈肉（'+coupon.label+')';
+    document.getElementById('coupon-row-val').textContent='服務人員為您安排';
+  } else {
+    couponRow.style.display='none';
+  }
+
+  document.getElementById('subtotal-val').textContent='$'+sub;
+  document.getElementById('service-val').textContent='+$'+service;
+  document.getElementById('total-val').textContent='$'+total;
+  const remark=document.getElementById('remark').value.trim();const rd=document.getElementById('sum-remark');
+  if(remark){rd.style.display='block';document.getElementById('remark-text').textContent=remark;}else rd.style.display='none';
+}
+
+// Submit to Firebase
+let orderCount=0;
+async function submitOrder(){
+  if(FIREBASE_URL.includes('YOUR_PROJECT')){showToast('⚠️ 請先設定 Firebase URL！',true);return;}
+  const btn=document.getElementById('submit-btn');btn.disabled=true;btn.textContent='送出中…';
+  const sub=calcSub(),coupon=calcCoupon(sub),afterDiscount=sub-coupon.discount,service=Math.round(afterDiscount*.1);
+  orderCount++;
+  const orderData={
+    orderNum:orderCount,
+    table:order.table,
+    status:'pending',
+    timestamp:Date.now(),
+    timeStr:new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'}),
+    potCount:order.potCount,
+    pots:order.pots.map(p=>({left:p.left?{name:p.left.name,emoji:p.left.emoji,price:p.left.price}:null,right:p.right?{name:p.right.name,emoji:p.right.emoji,price:p.right.price}:null})),
+    meats:Object.entries(order.meats).map(([name,qty])=>{const m=MENU.meats.find(x=>x.name===name);return{name,emoji:m.emoji,price:m.price,qty,lobsterMeat:m.isLobster?order.lobsterMeat:null};}),
+    sides:Object.entries(order.sides).map(([name,qty])=>{const m=MENU.sides.find(x=>x.name===name);return{name,emoji:m.emoji,price:m.price,qty};}),
+    addons:Object.entries(order.addons).map(([name,qty])=>{const m=MENU.addons.find(x=>x.name===name);return{name,emoji:m.emoji,price:m.price,qty};}),
+    drinks:Object.entries(order.drinks).map(([name,d])=>{const m=MENU.drinks.find(x=>x.name===name);return{name,emoji:m.emoji,price:m.price,qty:d.qty,sweet:d.sweet,ice:d.ice,timing:d.timing};}),
+    remark:document.getElementById('remark').value.trim(),
+    extraOrder:document.getElementById('extra-order').value.trim(),
+    customerSig:sigHasMark?(sigCanvas?sigCanvas.toDataURL('image/png'):null):null,
+    birthday:order.birthday,
+    birthdayMeat:order.birthday==='day'?order.birthdayMeat:null,
+    bdayGift:order.birthday==='month'?'白蝦 × 2 份':order.birthday==='day'?order.birthdayMeat:null,
+    lotteryPrize: lotteryPrize ? {label:lotteryPrize.label, discount:lotteryPrize.discount} : null,
+    couponLabel:coupon.label,
+    subtotal:sub,couponAfter:afterDiscount,service,total:afterDiscount+service,
+  };
+  try{
+    const res=await fetch(`${FIREBASE_URL}/orders.json`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(orderData)});
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    document.getElementById('order-num').textContent='#'+String(orderCount).padStart(3,'0')+' 桌'+order.table;
+    document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+    document.getElementById('float-cart').classList.add('hidden');
+    document.getElementById('success').classList.add('active');
+    window.scrollTo(0,0);
+  }catch(e){
+    showToast('❌ 送出失敗，請確認網路或 Firebase 設定',true);
+    btn.disabled=false;btn.textContent='送出訂單 🔥';
+  }
+}
+
+function restart(){
+  lotteryDone=false; lotteryPrize=null;
+  wheelAngle=0; wheelSpinning=false;
+  if(wheelRAF){cancelAnimationFrame(wheelRAF);wheelRAF=null;}
+  document.getElementById('lottery-idle').style.display='block';
+  document.getElementById('lottery-result').style.display='none';
+  const sb=document.getElementById('spin-btn');
+  if(sb){sb.disabled=false;sb.textContent='🎡 轉動輪盤！';}
+  const sh=document.getElementById('spin-hint');
+  if(sh) sh.textContent='消費滿 $250 可抽・每桌限一次';
+  order.table=null;order.potCount=0;order.pots=[];order.meats={};order.lobsterMeat=null;order.sides={'白飯':1};order.addons={};order.drinks={};order.birthday=null;order.birthdayMeat=null;
+  document.getElementById('remark').value='';
+  document.getElementById('extra-order').value='';
+  ['month','day','none'].forEach(t=>{const el=document.getElementById('bday-'+t);if(el)el.className='bday-opt'+(t==='none'?' sel-none':'');});
+  document.getElementById('bday-meat-panel').classList.remove('show');
+  document.querySelectorAll('#pot-count-btns .table-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('pot-boxes').innerHTML='';
+  document.getElementById('soup-picker').style.display='none';
+  clearSig();
+  sigLocked=false;
+  document.getElementById('sig-confirmed-badge').style.display='none';
+  document.getElementById('back-from-summary').style.display='';
+  if(document.getElementById('sig-clear-btn')) document.getElementById('sig-clear-btn').style.display='';
+  if(document.getElementById('sig-hint')) document.getElementById('sig-hint').textContent='請在下方空白處簽名';
+  renderTables();renderMeats();
+  renderQtyList(MENU.sides,'side-list','sides');renderQtyList(MENU.addons,'addon-list','addons');renderDrinks();
+  updateCart();document.getElementById('success').classList.remove('active');goStep(0);
+}
+
+// ── 店家簽名（之後換成 base64 圖片）──
+// 當你準備好簽名圖後，把下面的 null 換成 base64 字串
+// 例：const OWNER_SIG = 'data:image/png;base64,iVBORw0KGgo...';
+const OWNER_SIG = "data:image/png;base64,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";
+
+function initOwnerSig(){
+  // Only show placeholder — real sig appears after customer confirms
+  const el=document.getElementById('owner-sig-display');
+  if(el) el.innerHTML='<div style="font-size:12px;color:#D4B896;text-align:center;letter-spacing:1px;">🔒 顧客簽名確認後自動顯示</div>';
+}
+
+function playOwnerSig(){
+  const el=document.getElementById('owner-sig-display');
+  const btnWrap=document.getElementById('owner-sig-btn-wrap');
+  if(btnWrap) btnWrap.style.display='none';
+  if(!el) return;
+  if(OWNER_SIG){
+    el.innerHTML=`<div class="owner-sig-stamp" id="sig-stamp">
+      <img src="${OWNER_SIG}" class="owner-sig-animate" style="max-height:160px;max-width:100%;object-fit:contain;" alt="店家簽章">
+    </div>`;
+    setTimeout(()=>{
+      const stamp=document.getElementById('sig-stamp');
+      if(stamp) stamp.classList.add('show-stamp');
+    },400);
+  } else {
+    el.innerHTML='<div style="font-size:12px;color:#9A7050;text-align:center">簽章未設定</div>';
+  }
+}
+
+// ── 顧客簽名畫布 ──
+let sigCanvas, sigCtx, sigDrawing=false, sigHasMark=false;
+
+function initSigPad(){
+  sigCanvas=document.getElementById('sig-canvas');
+  if(!sigCanvas)return;
+  // Set actual pixel size
+  const rect=sigCanvas.getBoundingClientRect();
+  sigCanvas.width=sigCanvas.offsetWidth||360;
+  sigCanvas.height=130;
+  sigCtx=sigCanvas.getContext('2d');
+  sigCtx.strokeStyle='#2A1A0A';
+  sigCtx.lineWidth=2.2;
+  sigCtx.lineCap='round';
+  sigCtx.lineJoin='round';
+
+  const getPos=(e)=>{
+    const r=sigCanvas.getBoundingClientRect();
+    const scaleX=sigCanvas.width/r.width;
+    const scaleY=sigCanvas.height/r.height;
+    if(e.touches){
+      return{x:(e.touches[0].clientX-r.left)*scaleX, y:(e.touches[0].clientY-r.top)*scaleY};
+    }
+    return{x:(e.clientX-r.left)*scaleX, y:(e.clientY-r.top)*scaleY};
+  };
+
+  const start=(e)=>{e.preventDefault();sigDrawing=true;sigHasMark=true;const p=getPos(e);sigCtx.beginPath();sigCtx.moveTo(p.x,p.y);
+    document.getElementById('sig-confirm-area').style.display='block';
+  };
+  const move=(e)=>{e.preventDefault();if(!sigDrawing)return;const p=getPos(e);sigCtx.lineTo(p.x,p.y);sigCtx.stroke();sigCtx.beginPath();sigCtx.moveTo(p.x,p.y);};
+  const end=(e)=>{e.preventDefault();sigDrawing=false;sigCtx.beginPath();};
+
+  sigCanvas.addEventListener('mousedown',start);
+  sigCanvas.addEventListener('mousemove',move);
+  sigCanvas.addEventListener('mouseup',end);
+  sigCanvas.addEventListener('mouseleave',end);
+  sigCanvas.addEventListener('touchstart',start,{passive:false});
+  sigCanvas.addEventListener('touchmove',move,{passive:false});
+  sigCanvas.addEventListener('touchend',end,{passive:false});
+}
+
+function clearSig(){
+  if(sigLocked)return;
+  sigHasMark=false;
+  if(sigCtx&&sigCanvas) sigCtx.clearRect(0,0,sigCanvas.width,sigCanvas.height);
+  document.getElementById('sig-confirm-area').style.display='none';
+}
+
+let sigLocked=false;
+function confirmSig(){
+  if(!sigHasMark){showToast('請先完成簽名！',true);return;}
+  sigLocked=true;
+  // Lock canvas
+  sigCanvas.style.pointerEvents='none';
+  sigCanvas.style.opacity='0.8';
+  document.getElementById('sig-clear-btn').style.display='none';
+  document.getElementById('sig-hint').textContent='✅ 簽名已鎖定';
+  document.getElementById('sig-confirm-area').style.display='none';
+  document.getElementById('sig-confirmed-badge').style.display='flex';
+  document.getElementById('back-from-summary').style.display='none';
+  // Show owner stamp button instead of auto-playing
+  const btnWrap=document.getElementById('owner-sig-btn-wrap');
+  if(btnWrap) btnWrap.style.display='block';
+  // Now actually submit
+  submitOrder();
+}
+
+// ── LOTTERY ──────────────────────────────────────
+const PRIZES=[
+  {id:'thx',  sym:'🙏', label:'謝惠顧',        desc:'感謝您的光臨，歡迎下次再來！',                emoji:'🙏', discount:0,  bg:'linear-gradient(135deg,#F5EDD6,#EFE4C8)', color:'var(--mid)',   weight:40, isLose:true},
+  {id:'1',    sym:'🍲', label:'折抵 $1',        desc:'恭喜獲得小確幸！結帳時直接折抵 $1',           emoji:'🎊', discount:1,  bg:'linear-gradient(135deg,#EFE4C8,#FBF5E6)', color:'var(--mid)',   weight:20},
+  {id:'5',    sym:'🥩', label:'折抵 $5',        desc:'不錯喔！結帳時直接折抵 $5',                   emoji:'🎉', discount:5,  bg:'linear-gradient(135deg,#FFF5D0,#FFEAA0)', color:'var(--gold2)', weight:15},
+  {id:'10',   sym:'💰', label:'折抵 $10',       desc:'運氣真好！結帳時直接折抵 $10',                emoji:'🥳', discount:10, bg:'linear-gradient(135deg,#E8F5E9,#C8E6C9)', color:'#2E7D52',      weight:12},
+  {id:'3p1',  sym:'🌟', label:'三人同行一人免費', desc:'哇！三人同行，最低消費者免費！請告知服務人員',  emoji:'🌟', discount:0,  bg:'linear-gradient(135deg,#FFF8E1,#FFE082)', color:'#E65100',      weight:8},
+  {id:'5p1',  sym:'💎', label:'五人同行一人免費', desc:'超級大獎！五人同行，最低消費者全免！\n請立即告知服務人員 🎊', emoji:'💎', discount:0, bg:'linear-gradient(135deg,#FCE4EC,#F48FB1)', color:'#880E4F', weight:5},
+];
+
+let lotteryDone=false;
+let lotteryPrize=null;
+
+function weightedRandom(){
+  const total=PRIZES.reduce((a,p)=>a+p.weight,0);
+  let r=Math.random()*total;
+  for(const p of PRIZES){r-=p.weight;if(r<=0)return p;}
+  return PRIZES[0];
+}
+
+// ── ROULETTE WHEEL ──────────────────────────────────
+let wheelAngle=0;
+let wheelSpinning=false;
+let wheelRAF=null;
+
+// Build segments from PRIZES weights (expand into slots)
+function buildWheelSegments(){
+  const segs=[];
+  // Each weight unit = 1 slot, total 100
+  const colors=[
+    '#8B1A1A','#C9A84C','#9B1B30','#2E7D52',
+    '#6B0F20','#C9A84C','#E65100','#880E4F',
+  ];
+  let ci=0;
+  PRIZES.forEach(p=>{
+    const count=p.weight; // weight = number of slots
+    for(let i=0;i<count;i++){
+      segs.push({...p, color:colors[ci%colors.length]});
+      ci++;
+    }
+  });
+  return segs;
+}
+
+let WHEEL_SEGS=[];
+
+function initWheel(){
+  WHEEL_SEGS=buildWheelSegments();
+  drawWheel(0);
+}
+
+function drawWheel(angle){
+  const canvas=document.getElementById('wheel-canvas');
+  if(!canvas) return;
+  const ctx=canvas.getContext('2d');
+  const W=canvas.width, H=canvas.height;
+  const cx=W/2, cy=H/2, r=W/2-6;
+  const total=WHEEL_SEGS.length;
+  const arc=(Math.PI*2)/total;
+
+  ctx.clearRect(0,0,W,H);
+
+  // Outer ring
+  ctx.beginPath();
+  ctx.arc(cx,cy,r+4,0,Math.PI*2);
+  ctx.fillStyle='#C9A84C';
+  ctx.fill();
+
+  // Draw segments
+  WHEEL_SEGS.forEach((seg,i)=>{
+    const startAngle=angle+i*arc;
+    const endAngle=startAngle+arc;
+    // Sector fill
+    ctx.beginPath();
+    ctx.moveTo(cx,cy);
+    ctx.arc(cx,cy,r,startAngle,endAngle);
+    ctx.closePath();
+    ctx.fillStyle=seg.color;
+    ctx.fill();
+    ctx.strokeStyle='rgba(201,168,76,.3)';
+    ctx.lineWidth=1;
+    ctx.stroke();
+
+    // Label text
+    ctx.save();
+    ctx.translate(cx,cy);
+    ctx.rotate(startAngle+arc/2);
+    ctx.textAlign='right';
+    ctx.fillStyle='rgba(255,255,255,0.92)';
+    ctx.font=`bold 11px 'Noto Sans TC',sans-serif`;
+    const label=seg.isLose?'謝惠顧':seg.label.length>6?seg.label.slice(0,6):seg.label;
+    ctx.fillText(label, r-8, 4);
+    ctx.restore();
+  });
+
+  // Center circle
+  ctx.beginPath();
+  ctx.arc(cx,cy,28,0,Math.PI*2);
+  ctx.fillStyle='#2A1A0A';
+  ctx.fill();
+  ctx.strokeStyle='#C9A84C';
+  ctx.lineWidth=3;
+  ctx.stroke();
+
+  ctx.font='bold 18px serif';
+  ctx.textAlign='center';
+  ctx.fillStyle='#C9A84C';
+  ctx.fillText('🍲',cx,cy+6);
+}
+
+function spinWheel(){
+  if(wheelSpinning){return;}
+  if(lotteryDone){showToast('每桌限抽一次！',true);return;}
+  const sub=calcSub();
+  if(sub<250){showToast('消費滿 $250 才能抽獎喔！',true);return;}
+
+  const btn=document.getElementById('spin-btn');
+  btn.disabled=true;
+  btn.textContent='🎡 轉動中…';
+  document.getElementById('spin-hint').textContent='';
+  wheelSpinning=true;
+
+  // Pick prize
+  const prize=weightedRandom();
+  lotteryPrize=prize;
+
+  // Find which segment index matches prize
+  const total=WHEEL_SEGS.length;
+  const indices=[];
+  WHEEL_SEGS.forEach((s,i)=>{if(s.id===prize.id)indices.push(i);});
+  const targetIdx=indices[Math.floor(Math.random()*indices.length)];
+
+  // Calculate final angle so targetIdx lands under pointer (top = -PI/2)
+  const arc=(Math.PI*2)/total;
+  // Pointer is at top = angle 0 in canvas coords means segment 0 starts there
+  // We want targetIdx center to be at -PI/2 (top)
+  const targetCenter=-(targetIdx*arc + arc/2) - Math.PI/2;
+  // Add multiple full rotations for effect (5-8 spins)
+  const spins=1;
+  const finalAngle=wheelAngle + spins*Math.PI*2 + (targetCenter - (wheelAngle % (Math.PI*2)));
+
+  const duration=4000;
+  const startAngle=wheelAngle;
+  const startTime=performance.now();
+
+  function easeOut(t){return 1-Math.pow(1-t,4);}
+
+  function frame(now){
+    const elapsed=now-startTime;
+    const t=Math.min(elapsed/duration,1);
+    const current=startAngle+(finalAngle-startAngle)*easeOut(t);
+    wheelAngle=current;
+    drawWheel(current);
+    if(t<1){
+      wheelRAF=requestAnimationFrame(frame);
+    } else {
+      wheelSpinning=false;
+      drawWheel(finalAngle);
+      setTimeout(()=>showLotteryResult(prize),400);
+    }
+  }
+  wheelRAF=requestAnimationFrame(frame);
+}
+
+function showLotteryResult(prize){
+  lotteryDone=true;
+  document.getElementById('lottery-idle').style.display='none';
+  const res=document.getElementById('lottery-result');
+  res.style.display='block';
+  document.getElementById('result-fireworks').textContent=prize.emoji;
+  if(prize.isLose){
+    document.getElementById('result-title').textContent='謝謝惠顧 🙏';
+    document.getElementById('result-desc').textContent='感謝您的光臨！\n下次消費再挑戰，好運等著您 ✨';
+    const badge=document.getElementById('result-badge');
+    badge.textContent='謝惠顧';
+    badge.style.background=prize.bg;
+    badge.style.color=prize.color;
+    badge.style.border='2px solid '+prize.color;
+  } else {
+    document.getElementById('result-title').textContent='🎊 恭喜獲獎！';
+    document.getElementById('result-desc').textContent=prize.desc;
+    const badge=document.getElementById('result-badge');
+    badge.textContent=prize.label;
+    badge.style.background=prize.bg;
+    badge.style.color=prize.color;
+    badge.style.border='2px solid '+prize.color;
+  }
+}
+
+// ─────────────────────────────────────────────────
+
+// Re-init sig when entering summary step
+renderTables();renderMeats();
+renderQtyList(MENU.sides,'side-list','sides');renderQtyList(MENU.addons,'addon-list','addons');renderDrinks();
+updateCart();
+</script>
+</body>
+</html>

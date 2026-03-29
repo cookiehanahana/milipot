@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>米粒火鍋 — 廚房顯示板</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#1A0A04;--bg2:#2A1208;--bg3:#3A1A0C;
+  --crimson:#C0392B;--crimson2:#9B1B30;
+  --gold:#C9A84C;--gold2:#F0D080;--gold3:#FBF0C8;
+  --green:#27AE60;--green2:#1E8449;
+  --orange:#E67E22;--orange2:#D35400;
+  --text:#F5EDD6;--text2:#D4B896;--text3:#A08060;
+  --card-bg:#2E160A;--card-border:rgba(201,168,76,.25);
+  --shadow:0 8px 32px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans TC',sans-serif;min-height:100vh;overflow-x:hidden;}
+
+/* ── TOP BAR ── */
+.topbar{
+  background:linear-gradient(135deg,var(--crimson2),var(--crimson));
+  padding:0 20px;display:flex;align-items:center;justify-content:space-between;
+  height:64px;border-bottom:2px solid var(--gold);
+  box-shadow:0 4px 20px rgba(0,0,0,.4);position:sticky;top:0;z-index:100;
+}
+.topbar-left{display:flex;align-items:center;gap:12px;}
+.topbar-logo{font-size:28px;}
+.topbar-title{font-family:'Noto Serif TC',serif;font-size:18px;font-weight:900;color:white;letter-spacing:2px;}
+.topbar-sub{font-size:11px;color:var(--gold2);letter-spacing:1px;}
+.topbar-right{display:flex;align-items:center;gap:16px;}
+.conn-dot{width:10px;height:10px;border-radius:50%;background:#666;display:inline-block;margin-right:5px;transition:background .3s;}
+.conn-dot.live{background:var(--green);box-shadow:0 0 8px var(--green);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.conn-label{font-size:12px;color:var(--text2);}
+.clock{font-family:'Noto Serif TC',serif;font-size:20px;font-weight:700;color:var(--gold2);}
+.pending-count{background:var(--crimson);color:white;font-size:12px;font-weight:700;padding:4px 12px;border-radius:20px;border:1px solid rgba(255,255,255,.2);}
+
+/* ── ANIMAL BORDER ── */
+.ab{width:100%;overflow:hidden;line-height:0;}
+.ab svg{display:block;width:100%;}
+
+/* ── TABS ── */
+.tabs{display:flex;gap:0;background:var(--bg2);border-bottom:1px solid var(--card-border);padding:0 16px;}
+.tab{padding:14px 20px;font-size:13px;font-weight:700;color:var(--text3);cursor:pointer;border-bottom:3px solid transparent;transition:all .2s;font-family:'Noto Serif TC',serif;display:flex;align-items:center;gap:6px;}
+.tab.active{color:var(--gold);border-bottom-color:var(--gold);}
+.tab .cnt{background:var(--crimson);color:white;font-size:10px;font-weight:900;padding:1px 7px;border-radius:20px;min-width:20px;text-align:center;}
+.tab .cnt.zero{background:var(--bg3);}
+
+/* ── MAIN GRID ── */
+.board{padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;min-height:calc(100vh - 200px);}
+
+.empty-state{
+  grid-column:1/-1;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:60px 20px;text-align:center;
+}
+.empty-state .emo{font-size:64px;margin-bottom:16px;opacity:.4;}
+.empty-state p{font-size:16px;color:var(--text3);line-height:1.8;}
+
+/* ── ORDER CARD ── */
+.order-card{
+  background:var(--card-bg);
+  border:2px solid var(--card-border);
+  border-radius:20px;overflow:hidden;
+  box-shadow:var(--shadow);
+  transition:all .3s cubic-bezier(.34,1.56,.64,1);
+  animation:slideIn .4s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes slideIn{from{opacity:0;transform:translateY(20px) scale(.95)}to{opacity:1;transform:translateY(0) scale(1)}}
+.order-card:hover{transform:translateY(-4px);box-shadow:0 12px 40px rgba(0,0,0,.6);border-color:rgba(201,168,76,.5);}
+
+/* status accent */
+.order-card.status-pending .card-header{background:linear-gradient(135deg,#7B1828,#9B1B30);}
+.order-card.status-cooking .card-header{background:linear-gradient(135deg,#7D3F00,#B55800);}
+.order-card.status-done    .card-header{background:linear-gradient(135deg,#145A32,#1E8449);}
+
+.card-header{
+  padding:14px 16px;display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid rgba(255,255,255,.08);
+}
+.card-order-num{font-family:'Noto Serif TC',serif;font-size:22px;font-weight:900;color:white;}
+.card-table{
+  background:rgba(255,255,255,.15);color:white;
+  font-family:'Noto Serif TC',serif;font-size:14px;font-weight:700;
+  padding:4px 14px;border-radius:20px;border:1px solid rgba(255,255,255,.2);
+}
+.card-meta{padding:10px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--card-border);}
+.card-time{font-size:12px;color:var(--text3);}
+.card-total{font-family:'Noto Serif TC',serif;font-size:16px;font-weight:900;color:var(--gold);}
+
+.card-body{padding:14px 16px;}
+.item-section{margin-bottom:10px;}
+.item-section-label{font-size:10px;font-weight:700;color:var(--text3);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;display:flex;align-items:center;gap:6px;}
+.item-section-label::after{content:'';flex:1;height:1px;background:var(--card-border);}
+.item-row{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13px;}
+.item-emo{font-size:18px;width:26px;text-align:center;}
+.item-name{color:var(--text);flex:1;}
+.item-qty{color:var(--gold2);font-weight:700;font-size:12px;}
+.item-price{color:var(--text3);font-size:12px;}
+.remark-box{margin-top:10px;background:rgba(201,168,76,.08);border:1px solid rgba(201,168,76,.2);border-radius:10px;padding:8px 12px;font-size:12px;color:var(--gold2);}
+
+.card-footer{padding:12px 16px;display:flex;gap:8px;border-top:1px solid var(--card-border);}
+.action-btn{
+  flex:1;padding:10px;border:none;border-radius:12px;
+  font-family:'Noto Sans TC',sans-serif;font-size:13px;font-weight:700;
+  cursor:pointer;transition:all .2s;
+}
+.btn-cooking{background:linear-gradient(135deg,var(--orange2),var(--orange));color:white;box-shadow:0 3px 12px rgba(213,84,0,.4);}
+.btn-done   {background:linear-gradient(135deg,var(--green2),var(--green));color:white;box-shadow:0 3px 12px rgba(30,132,73,.4);}
+.btn-delete {background:rgba(255,255,255,.05);color:var(--text3);border:1px solid var(--card-border);flex:.35;}
+.action-btn:active{transform:scale(.96);}
+
+/* status badge */
+.status-badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;}
+.status-badge.pending{background:rgba(192,57,43,.2);color:#FF7675;border:1px solid rgba(192,57,43,.3);}
+.status-badge.cooking{background:rgba(230,126,34,.2);color:#FDCB6E;border:1px solid rgba(230,126,34,.3);}
+.status-badge.done   {background:rgba(39,174,96,.2);color:#55EFC4;border:1px solid rgba(39,174,96,.3);}
+.status-dot{width:6px;height:6px;border-radius:50%;}
+.pending .status-dot{background:#FF7675;animation:pulse 1.5s infinite;}
+.cooking .status-dot{background:#FDCB6E;animation:pulse 1s infinite;}
+.done    .status-dot{background:#55EFC4;}
+
+/* Setup overlay */
+.setup-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:200;
+  display:flex;align-items:center;justify-content:center;padding:20px;
+}
+.setup-box{
+  background:var(--bg2);border:2px solid var(--gold);border-radius:24px;
+  padding:32px;max-width:500px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.6);
+}
+.setup-box h2{font-family:'Noto Serif TC',serif;font-size:22px;font-weight:900;color:var(--gold);margin-bottom:6px;}
+.setup-box p{font-size:13px;color:var(--text2);line-height:1.8;margin-bottom:16px;}
+.setup-steps{background:var(--bg3);border-radius:14px;padding:16px;margin-bottom:16px;}
+.setup-step{display:flex;gap:10px;margin-bottom:12px;align-items:flex-start;}
+.setup-step:last-child{margin-bottom:0;}
+.snum{width:24px;height:24px;border-radius:50%;background:var(--crimson);color:white;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
+.stext{font-size:13px;color:var(--text);line-height:1.6;}
+.stext a{color:var(--gold);text-decoration:none;}
+.stext code{background:var(--bg);padding:1px 6px;border-radius:4px;font-size:12px;color:var(--gold2);}
+.url-input{width:100%;background:var(--bg);border:2px solid var(--card-border);border-radius:12px;padding:12px 14px;color:var(--text);font-family:'Noto Sans TC',sans-serif;font-size:14px;outline:none;margin-bottom:12px;}
+.url-input:focus{border-color:var(--gold);}
+.url-input::placeholder{color:var(--text3);}
+.setup-confirm{width:100%;padding:14px;background:linear-gradient(135deg,var(--crimson2),var(--crimson));color:white;border:2px solid rgba(201,168,76,.3);border-radius:14px;font-family:'Noto Serif TC',sans-serif;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 4px 18px rgba(155,27,48,.4);}
+
+/* Audio unlock */
+.audio-hint{text-align:center;font-size:11px;color:var(--text3);margin-top:8px;}
+</style>
+</head>
+<body>
+
+<!-- Setup Overlay -->
+<div class="setup-overlay" id="setup-overlay">
+  <div class="setup-box">
+    <h2>🔧 Firebase 設定</h2>
+    <p>首次使用請輸入 Firebase Realtime Database 的 URL，之後會自動記住。</p>
+
+    <div class="setup-steps">
+      <div class="setup-step">
+        <div class="snum">1</div>
+        <div class="stext">前往 <a href="https://console.firebase.google.com" target="_blank">console.firebase.google.com</a> 建立新專案</div>
+      </div>
+      <div class="setup-step">
+        <div class="snum">2</div>
+        <div class="stext">左側選單 → <strong>Realtime Database</strong> → 建立資料庫 → 選擇測試模式</div>
+      </div>
+      <div class="setup-step">
+        <div class="snum">3</div>
+        <div class="stext">複製資料庫 URL，格式為：<br><code>https://專案名稱-default-rtdb.firebaseio.com</code></div>
+      </div>
+      <div class="setup-step">
+        <div class="snum">4</div>
+        <div class="stext">貼到下方，<strong>點餐頁面（order.html）也要填入同一個 URL</strong></div>
+      </div>
+    </div>
+
+    <input class="url-input" id="firebase-input" type="text"
+      placeholder="https://你的專案-default-rtdb.firebaseio.com"
+      value="">
+    <button class="setup-confirm" onclick="confirmSetup()">確認並開始監看 🚀</button>
+    <div class="audio-hint">💡 建議在iPad上點一下畫面以允許提示音</div>
+  </div>
+</div>
+
+<!-- Top bar -->
+<div class="topbar">
+  <div class="topbar-left">
+    <span class="topbar-logo">🍲</span>
+    <div><div class="topbar-title">米粒火鍋店</div><div class="topbar-sub">廚房顯示板</div></div>
+  </div>
+  <div class="topbar-right">
+    <div><span class="conn-dot" id="conn-dot"></span><span class="conn-label" id="conn-label">未連線</span></div>
+    <div class="clock" id="clock">--:--</div>
+    <div class="pending-count" id="pending-count">待處理 0</div>
+  </div>
+</div>
+
+<!-- Animal border -->
+<div class="ab">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 24" preserveAspectRatio="none">
+    <rect width="800" height="24" fill="#9B1B30"/>
+    <line x1="0" y1="3" x2="800" y2="3" stroke="#C9A84C" stroke-width="0.8"/>
+    <line x1="0" y1="21" x2="800" y2="21" stroke="#C9A84C" stroke-width="0.8"/>
+    <text x="16"  y="17" font-size="11" text-anchor="middle">🐷</text>
+    <text x="56"  y="17" font-size="11" text-anchor="middle">🐄</text>
+    <text x="96"  y="17" font-size="11" text-anchor="middle">🐔</text>
+    <text x="136" y="17" font-size="11" text-anchor="middle">🐑</text>
+    <text x="176" y="17" font-size="11" text-anchor="middle">🦞</text>
+    <text x="216" y="17" font-size="11" text-anchor="middle">🦐</text>
+    <text x="256" y="17" font-size="11" text-anchor="middle">🐖</text>
+    <text x="296" y="17" font-size="11" text-anchor="middle">🐂</text>
+    <text x="336" y="17" font-size="11" text-anchor="middle">🐓</text>
+    <text x="376" y="17" font-size="11" text-anchor="middle">🌽</text>
+    <text x="416" y="17" font-size="11" text-anchor="middle">🐷</text>
+    <text x="456" y="17" font-size="11" text-anchor="middle">🐄</text>
+    <text x="496" y="17" font-size="11" text-anchor="middle">🐔</text>
+    <text x="536" y="17" font-size="11" text-anchor="middle">🐑</text>
+    <text x="576" y="17" font-size="11" text-anchor="middle">🦞</text>
+    <text x="616" y="17" font-size="11" text-anchor="middle">🦐</text>
+    <text x="656" y="17" font-size="11" text-anchor="middle">🐖</text>
+    <text x="696" y="17" font-size="11" text-anchor="middle">🐂</text>
+    <text x="736" y="17" font-size="11" text-anchor="middle">🐓</text>
+    <text x="776" y="17" font-size="11" text-anchor="middle">🌽</text>
+  </svg>
+</div>
+
+<!-- Tabs -->
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('pending')" id="tab-pending">🔴 待處理 <span class="cnt zero" id="cnt-pending">0</span></div>
+  <div class="tab" onclick="switchTab('cooking')" id="tab-cooking">🟠 烹調中 <span class="cnt zero" id="cnt-cooking">0</span></div>
+  <div class="tab" onclick="switchTab('done')" id="tab-done">🟢 完成 <span class="cnt zero" id="cnt-done">0</span></div>
+  <div class="tab" onclick="switchTab('all')" id="tab-all">📋 全部 <span class="cnt zero" id="cnt-all">0</span></div>
+</div>
+
+<!-- Board -->
+<div class="board" id="board"></div>
+
+<!-- Audio (new order notification) -->
+<audio id="notify-audio" preload="auto">
+  <source src="data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJiVkHBnYGBmaHN/h4uKiIeCfnx9gIOJjY+Rk5ORj46Mi4mJiIeHiImKi4yNjo+Pj5CQkI+Pj4+Oj46Ojo+Pj5CPkI+Qj5CPkI+Qj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4=" type="audio/wav"/>
+</audio>
+
+<script>
+let FIREBASE_URL = localStorage.getItem('milipot_firebase_url') || 'https://milipot-default-rtdb.firebaseio.com';
+let allOrders = {};
+let currentTab = 'pending';
+let pollingInterval = null;
+let lastKnownKeys = new Set();
+let audioUnlocked = false;
+
+// Clock
+setInterval(()=>{
+  const now=new Date();
+  document.getElementById('clock').textContent=now.toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'});
+},1000);
+document.getElementById('clock').textContent=new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'});
+
+// Unlock audio on first touch
+document.addEventListener('click',()=>{
+  if(!audioUnlocked){
+    const a=document.getElementById('notify-audio');
+    a.volume=0;a.play().then(()=>{a.pause();a.currentTime=0;a.volume=1;}).catch(()=>{});
+    audioUnlocked=true;
+  }
+},{once:true});
+
+function playNotify(){
+  try{const a=document.getElementById('notify-audio');a.currentTime=0;a.play().catch(()=>{});}catch(e){}
+}
+
+// Setup
+function confirmSetup(){
+  const url=document.getElementById('firebase-input').value.trim().replace(/\/+$/,'');
+  if(!url||!url.startsWith('https://')){alert('請輸入正確的 Firebase URL（需以 https:// 開頭）');return;}
+  FIREBASE_URL=url;
+  localStorage.setItem('milipot_firebase_url',url);
+  document.getElementById('setup-overlay').style.display='none';
+  startPolling();
+}
+
+if(FIREBASE_URL){
+  document.getElementById('firebase-input').value=FIREBASE_URL;
+  document.getElementById('setup-overlay').style.display='none';
+  startPolling();
+}
+
+// Polling every 3 seconds
+function startPolling(){
+  fetchOrders();
+  pollingInterval=setInterval(fetchOrders,3000);
+}
+
+async function fetchOrders(){
+  try{
+    const res=await fetch(`${FIREBASE_URL}/orders.json`);
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    const data=await res.json();
+
+    // Detect new orders
+    const newKeys=new Set(data?Object.keys(data):[]);
+    let hasNew=false;
+    newKeys.forEach(k=>{if(!lastKnownKeys.has(k)&&lastKnownKeys.size>0)hasNew=true;});
+    if(hasNew)playNotify();
+    lastKnownKeys=newKeys;
+
+    allOrders=data||{};
+    renderBoard();
+    setConnected(true);
+  }catch(e){
+    setConnected(false);
+  }
+}
+
+function setConnected(ok){
+  document.getElementById('conn-dot').className='conn-dot'+(ok?' live':'');
+  document.getElementById('conn-label').textContent=ok?'即時同步中':'連線失敗';
+}
+
+// Tabs
+function switchTab(tab){
+  currentTab=tab;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  renderBoard();
+}
+
+function getFiltered(){
+  const entries=Object.entries(allOrders).sort((a,b)=>b[1].timestamp-a[1].timestamp);
+  if(currentTab==='all')return entries;
+  return entries.filter(([,o])=>o.status===currentTab);
+}
+
+function renderBoard(){
+  // Update counts
+  const counts={pending:0,cooking:0,done:0,all:0};
+  Object.values(allOrders).forEach(o=>{counts[o.status]=(counts[o.status]||0)+1;counts.all++;});
+  ['pending','cooking','done','all'].forEach(t=>{
+    const el=document.getElementById('cnt-'+t);
+    el.textContent=counts[t]||0;el.className='cnt'+(counts[t]?'':' zero');
+  });
+  document.getElementById('pending-count').textContent='待處理 '+(counts.pending||0);
+
+  const filtered=getFiltered();
+  const board=document.getElementById('board');
+  board.innerHTML='';
+
+  if(filtered.length===0){
+    board.innerHTML=`<div class="empty-state"><div class="emo">🍲</div><p>${currentTab==='pending'?'目前沒有待處理的訂單<br>等待顧客點餐中…':currentTab==='cooking'?'目前沒有烹調中的訂單':currentTab==='done'?'目前沒有完成的訂單':'尚無任何訂單'}</p></div>`;
+    return;
+  }
+
+  filtered.forEach(([key,o])=>{
+    const card=document.createElement('div');
+    card.className=`order-card status-${o.status}`;
+    card.id='card-'+key;
+
+    const statusMap={pending:{label:'待處理',cls:'pending'},cooking:{label:'烹調中',cls:'cooking'},done:{label:'完成',cls:'done'}};
+    const st=statusMap[o.status]||statusMap.pending;
+
+    let itemsHtml='';
+    if(o.pots&&o.pots.length){
+      itemsHtml+=`<div class="item-section"><div class="item-section-label">🥘 湯底（共 ${o.potCount} 鍋）</div>${o.pots.map((p,i)=>`<div class="item-row"><span class="item-emo">🍲</span><span class="item-name">第 ${i+1} 鍋：${p.left?p.left.emoji+p.left.name:'—'} ☯ ${p.right?p.right.emoji+p.right.name:'—'}</span></div>`).join('')}</div>`;
+    } else if(o.soups&&o.soups.length){
+      itemsHtml+=`<div class="item-section"><div class="item-section-label">🥘 湯底</div>${o.soups.map(s=>`<div class="item-row"><span class="item-emo">${s.emoji}</span><span class="item-name">${s.name}</span><span class="item-price">${s.price>0?'+$'+s.price:''}</span></div>`).join('')}</div>`;
+    }
+    if(o.meats&&o.meats.length){
+      itemsHtml+=`<div class="item-section"><div class="item-section-label">🥩 肉品</div>${o.meats.map(m=>{let n=m.emoji+' '+m.name;if(m.lobsterMeat)n+=` (搭配:${m.lobsterMeat})`;return`<div class="item-row"><span class="item-name">${n}</span><span class="item-qty">${m.qty>1?'× '+m.qty:''}</span><span class="item-price">+$${m.price*m.qty}</span></div>`}).join('')}</div>`;
+    }
+    if(o.sides&&o.sides.length){
+      itemsHtml+=`<div class="item-section"><div class="item-section-label">🍚 附餐</div>${o.sides.map(s=>`<div class="item-row"><span class="item-emo">${s.emoji}</span><span class="item-name">${s.name}</span><span class="item-qty">${s.qty>1?'× '+s.qty:''}</span><span class="item-price">${s.price>0?'+$'+s.price*s.qty:''}</span></div>`).join('')}</div>`;
+    }
+    const extras=[...(o.addons||[]),...(o.drinks||[])];
+    if(extras.length){
+      itemsHtml+=`<div class="item-section"><div class="item-section-label">➕ 加料 & 飲料</div>${extras.map(e=>{
+        let tags='';
+        if(e.sweet)tags+=`<span style="background:#FCE4EC;color:#C2185B;font-size:9px;padding:1px 6px;border-radius:8px;font-weight:700;margin-right:3px">🍬${e.sweet}</span>`;
+        if(e.ice)tags+=`<span style="background:#E1F5FE;color:#0277BD;font-size:9px;padding:1px 6px;border-radius:8px;font-weight:700;margin-right:3px">🧊${e.ice}</span>`;
+        if(e.timing)tags+=`<span style="background:#FBE9E7;color:#BF360C;font-size:9px;padding:1px 6px;border-radius:8px;font-weight:700">${e.timing==='先上'?'🔔先上':'🍽️餐後'}</span>`;
+        return`<div class="item-row"><span class="item-emo">${e.emoji}</span><div style="flex:1"><span class="item-name">${e.name}</span>${tags?`<div style="margin-top:3px">${tags}</div>`:''}</div><span class="item-qty">${e.qty>1?'× '+e.qty:''}</span><span class="item-price">+$${e.price*e.qty}</span></div>`;
+      }).join('')}</div>`;
+    }
+    if(o.extraOrder){
+      itemsHtml+=`<div class="remark-box" style="background:linear-gradient(135deg,#E8F5E9,#F1F8E9);border-color:#A5D6A7;color:#2E7D32;">➕ 加點：${o.extraOrder}</div>`;
+    }
+    if(o.remark){
+      itemsHtml+=`<div class="remark-box">📝 ${o.remark}</div>`;
+    }
+    if(o.couponDiscount>0){
+      itemsHtml+=`<div style="margin-top:8px;background:linear-gradient(135deg,#FCE4EC,#FFF);border:1.5px solid #F48FB1;border-radius:10px;padding:8px 12px;font-size:12px;font-weight:700;color:#C2185B">🎟️ ${o.couponLabel}：折抵 $${o.couponDiscount}</div>`;
+    }
+    if(o.birthday&&o.birthday!=='none'){
+      const bdayText=o.birthday==='month'?'🎁 當月壽星：白蝦 × 2 份（免費）':`🎉 當日壽星：${o.bdayGift||o.birthdayMeat||''}（免費肉品）`;
+      itemsHtml+=`<div style="margin-top:8px;background:linear-gradient(135deg,#FF6B9D22,#C2185B11);border:1.5px solid #F48FB1;border-radius:10px;padding:8px 12px;font-size:12px;font-weight:700;color:#C2185B">${bdayText}</div>`;
+    }
+
+    let footerBtns='';
+    if(o.status==='pending') footerBtns=`<button class="action-btn btn-cooking" onclick="updateStatus('${key}','cooking')">🍳 開始烹調</button><button class="action-btn btn-delete" onclick="deleteOrder('${key}')">✕</button>`;
+    else if(o.status==='cooking') footerBtns=`<button class="action-btn btn-done" onclick="updateStatus('${key}','done')">✅ 完成出餐</button><button class="action-btn btn-delete" onclick="deleteOrder('${key}')">✕</button>`;
+    else footerBtns=`<button class="action-btn btn-delete" style="flex:1" onclick="deleteOrder('${key}')">🗑 移除訂單</button>`;
+
+    card.innerHTML=`
+      <div class="card-header">
+        <div>
+          <div class="card-order-num">#${String(o.orderNum||0).padStart(3,'0')}</div>
+          <div style="margin-top:4px"><span class="status-badge ${st.cls}"><span class="status-dot"></span>${st.label}</span></div>
+        </div>
+        <div class="card-table">🪑 第 ${o.table} 桌</div>
+      </div>
+      <div class="card-meta">
+        <span class="card-time">🕐 ${o.timeStr||'--:--'}</span>
+        <span class="card-total">合計 $${o.total||0}</span>
+      </div>
+      <div class="card-body">${itemsHtml}</div>
+      <div class="card-footer">${footerBtns}</div>
+    `;
+    board.appendChild(card);
+  });
+}
+
+async function updateStatus(key,status){
+  try{
+    await fetch(`${FIREBASE_URL}/orders/${key}/status.json`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(status)});
+    if(allOrders[key])allOrders[key].status=status;
+    renderBoard();
+  }catch(e){alert('更新失敗，請確認網路連線');}
+}
+
+async function deleteOrder(key){
+  if(!confirm('確定要移除這筆訂單嗎？'))return;
+  try{
+    await fetch(`${FIREBASE_URL}/orders/${key}.json`,{method:'DELETE'});
+    delete allOrders[key];lastKnownKeys.delete(key);
+    renderBoard();
+  }catch(e){alert('刪除失敗');}
+}
+</script>
+</body>
+</html>
